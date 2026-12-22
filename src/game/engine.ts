@@ -5,11 +5,14 @@ import {
   findPeople,
   getMetrics,
   isStandupRequest,
+  isTaskDone,
   matchTasks,
   normalize,
+  statusLine,
   strongAt,
   updateWin,
 } from './core';
+import { resolveElectrical, teamsReply } from './events';
 import { replyOwnFocus, replyPerson, runSmallTalk, runStatus, runWho, runWork } from './replies';
 import { runExchange, runStandup } from './talk';
 import type { ChannelId, CharacterId, GameState, Suggestion } from './types';
@@ -40,7 +43,9 @@ const TALK_PHRASES = [
 const DIRECTIVE_RE = /\b(ask|tell|get|send)\s+(?!me\b|us\b)/;
 const HAVE_PERSON_RE = /\bhave\s+(the security guard|security guard|the night guard|night guard|the front desk guard|front desk guard|day guard|the guard|guard|bruno|costa|nadia|okafor|maya|jonah|rosemary|klaus|the german guy|german guy|the german|the manager|manager)\b/;
 
-const ACTION_RE = /\b(fix|repair|do|handle|work on|finish|sort out|sort|take|start|continue|keep going|complete|resolve|deal with|clear|knock out|wrap up|push|own|help|check|inspect|image|run|execute|look at|look into|expedite|move|drive|tackle|attack|finish up|solve)\b/;
+const ACTION_RE = /\b(fix|repair|do|handle|work on|finish|sort out|sort|take|start|continue|keep going|complete|resolve|deal with|clear|knock out|wrap up|push|own|help|check|inspect|image|run|execute|look at|look into|expedite|move|drive|tackle|attack|finish up|solve|reopen|re-open|recheck|re-check|redo|re-do|verify|re-verify)\b/;
+
+const ELECTRICAL_RE = /\b(fuse|fuse box|electrics?|electrical|power|lights?|lighting|sockets?|plugs?|outlets?|sparks?|sparking|blackout|short circuit|tripped|breaker|electrician|extension cable)\b/;
 const GET_DONE_RE = /\bget\b.*\bdone\b/;
 
 const DONE_QUESTION_RE = /\b(did|have|has|is|are|was|were)\b.*\b(done|fixed|finished|sorted|resolved|completed|cleared|closed|working)\b|\b(done|finished|fixed|sorted|resolved|completed|cleared|closed)\s+yet\b/;
@@ -103,6 +108,12 @@ function respondDirect(state: GameState, speaker: CharacterId, rawText: string):
   if (isStandupRequest(norm)) {
     addMessage(state, speaker, 'system', 'system', 'You call a stand-up. Everyone heads to The Huddle.');
     runStandup(state);
+    return;
+  }
+
+  // 1b. Fix an electrical problem when one is active.
+  if (state.incident && taskIds.length === 0 && ELECTRICAL_RE.test(norm)) {
+    resolveElectrical(state, speaker, speaker);
     return;
   }
 
@@ -199,6 +210,41 @@ function respondInTeam(state: GameState, rawText: string): void {
   );
 }
 
+function respondInTeams(state: GameState, rawText: string): void {
+  const norm = normalize(rawText);
+
+  if (state.incident && ELECTRICAL_RE.test(norm)) {
+    resolveElectrical(state, 'maya', 'teams');
+    return;
+  }
+
+  if (isStandupRequest(norm)) {
+    addMessage(state, 'teams', 'system', 'system', 'Stand-ups happen in The Huddle. This chat is for links, gossip and chaos.');
+    return;
+  }
+
+  const taskIds = matchTasks(norm);
+  const people = findPeople(norm).slice(0, 2);
+  const start = state.nextId % CHARACTER_ORDER.length;
+  const rotated = CHARACTER_ORDER.map((_, i) => CHARACTER_ORDER[(start + i) % CHARACTER_ORDER.length]);
+  const speakers = people.length > 0 ? people : rotated.slice(0, 2);
+
+  if (taskIds.length > 0) {
+    const task = state.tasks.find((item) => item.id === taskIds[0]);
+    if (task) {
+      const owner = people[0] ?? rotated[0];
+      addMessage(state, 'teams', owner, 'chat', `"${task.shortTitle}"? ${statusLine(task)}`);
+      const other = rotated.find((id) => id !== owner) ?? owner;
+      addMessage(state, 'teams', other, 'chat', teamsReply(other, state.nextId + 5));
+      return;
+    }
+  }
+
+  speakers.forEach((id, index) => {
+    addMessage(state, 'teams', id, 'chat', teamsReply(id, state.nextId + index * 7));
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Public actions                                                     */
 /* ------------------------------------------------------------------ */
@@ -209,6 +255,7 @@ export function respondToMessage(prev: GameState, channel: ChannelId, rawText: s
   if (!text) return prev;
   const state = structuredClone(prev);
   if (channel === 'team') respondInTeam(state, text);
+  else if (channel === 'teams') respondInTeams(state, text);
   else respondDirect(state, channel, text);
   updateWin(state);
   return state;
@@ -231,7 +278,7 @@ function pairKey(a: CharacterId, b: CharacterId): string {
 }
 
 export function getSuggestions(state: GameState, channel: ChannelId): Suggestion[] {
-  if (channel === 'team') return [];
+  if (channel === 'team' || channel === 'teams') return [];
   const speaker = channel;
   const cs = state.team[speaker];
   const out: Suggestion[] = [];
@@ -242,12 +289,13 @@ export function getSuggestions(state: GameState, channel: ChannelId): Suggestion
     return 2;
   };
   const suited = state.tasks
-    .filter((task) => task.status !== 'done' && strongAt(speaker, task.skill))
+    .filter((task) => !isTaskDone(task) && strongAt(speaker, task.skill))
     .sort((a, b) => rank(a) - rank(b) || Number(b.priority === 'High') - Number(a.priority === 'High'))[0];
 
   if (suited) {
+    const verb = suited.wrongInfo ? 'Re-check' : suited.status === 'open' ? 'Take' : 'Finish';
     out.push({
-      label: `${suited.status === 'open' ? 'Take' : 'Finish'} ${suited.shortTitle}`,
+      label: `${verb} ${suited.shortTitle}`,
       text: suited.command,
     });
   }

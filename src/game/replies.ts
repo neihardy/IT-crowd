@@ -7,6 +7,7 @@ import {
   getLastDoneTask,
   getMetrics,
   getTask,
+  isTaskDone,
   joinNames,
   notifyManager,
   reply,
@@ -159,7 +160,7 @@ export function runStatus(state: GameState, speaker: CharacterId, requested?: st
     if (totalKnown === 0) {
       extras.push('Honestly, my list is empty. Nobody has told me anything yet.');
     } else {
-      const doneKnown = known.filter((task) => task.status === 'done').length;
+      const doneKnown = known.filter(isTaskDone).length;
       let line = `That's ${doneKnown} of ${totalKnown} ticket${totalKnown === 1 ? '' : 's'} I'm tracking closed.`;
       if (missing > 0) line += ` There ${missing === 1 ? 'is' : 'are'} ${missing} more on the board I haven't caught up on yet.`;
       extras.push(line);
@@ -342,7 +343,7 @@ export function runWho(state: GameState, speaker: CharacterId, norm: string, tas
       reply(
         state,
         speaker,
-        task.status === 'done'
+        isTaskDone(task)
           ? `"${short}" is already done — ${owner.firstName} closed it.`
           : `"${short}" is with ${owner.firstName} right now${task.status === 'in_progress' ? ` — ${taskPercent(task)}% there` : ''}.`,
       );
@@ -364,7 +365,7 @@ export function runWho(state: GameState, speaker: CharacterId, norm: string, tas
     return;
   }
 
-  if (task.status === 'done') {
+  if (isTaskDone(task)) {
     const owner = task.assignee ? CHARACTERS[task.assignee].firstName : null;
     reply(state, speaker, `"${short}" is already done${owner ? ` — ${owner} closed it` : ''}. Nothing left to assign.`);
     return;
@@ -387,7 +388,7 @@ function rankSuited(state: GameState, speaker: CharacterId) {
     return 2;
   };
   return state.tasks
-    .filter((task) => task.status !== 'done' && strongAt(speaker, task.skill))
+    .filter((task) => !isTaskDone(task) && strongAt(speaker, task.skill))
     .sort((a, b) => order(a) - order(b) || Number(b.priority === 'High') - Number(a.priority === 'High'));
 }
 
@@ -397,7 +398,7 @@ export function nextMove(state: GameState, speaker: CharacterId): string {
     const left = suited.steps - suited.stepsDone;
     return `tell me to "${suited.command.toLowerCase()}" — ${left} step${left === 1 ? '' : 's'} to go.`;
   }
-  const open = state.tasks.find((task) => task.status !== 'done');
+  const open = state.tasks.find((task) => !isTaskDone(task));
   if (open) {
     const owner = strongOwners(open.skill)[0];
     return `get ${CHARACTERS[owner].firstName} to "${open.command.toLowerCase()}".`;

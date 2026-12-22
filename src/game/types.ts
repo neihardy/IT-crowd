@@ -1,6 +1,6 @@
 export type CharacterId = 'maya' | 'jonah' | 'rosemary' | 'klaus' | 'bruno' | 'nadia';
 
-export type ChannelId = CharacterId | 'team';
+export type ChannelId = CharacterId | 'team' | 'teams';
 
 export type Skill = 'hardware' | 'software' | 'network' | 'process';
 
@@ -47,6 +47,22 @@ export interface TaskState extends TaskDef {
   status: TaskStatus;
   assignee: CharacterId | null;
   stepsDone: number;
+  /** True when the ticket was closed using the wrong information and needs a re-check. */
+  wrongInfo?: boolean;
+}
+
+export interface ElectricalIssue {
+  id: string;
+  title: string;
+  detail: string;
+  since: number;
+}
+
+export interface OfficeGame {
+  id: string;
+  title: string;
+  players: CharacterId[];
+  startedAt: number;
 }
 
 export interface CharacterState {
@@ -81,6 +97,8 @@ export interface GameState {
   team: Record<CharacterId, CharacterState>;
   pairCounts: Record<string, number>;
   standupCount: number;
+  incident: ElectricalIssue | null;
+  game: OfficeGame | null;
   nextId: number;
   won: boolean;
   justWon: boolean;

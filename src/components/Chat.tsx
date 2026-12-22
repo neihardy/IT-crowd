@@ -49,6 +49,20 @@ function shortTime(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+const URL_RE = /(https?:\/\/[^\s]+)/g;
+
+function linkify(text: string) {
+  return text.split(URL_RE).map((part, index) =>
+    /^https?:\/\//.test(part) ? (
+      <a key={index} href={part} target="_blank" rel="noreferrer noopener">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 function SystemNote({ text }: { text: string }) {
   const standup = text.startsWith('Stand-up') || text.startsWith('Quarter saved');
   return (
@@ -69,7 +83,7 @@ function CharacterMessage({ message }: { message: Message }) {
           <span className="msg-name">{person.name}</span>
           <span className="msg-time">{shortTime(message.timestamp)}</span>
         </div>
-        <div className="bubble bubble-char">{message.text}</div>
+        <div className="bubble bubble-char">{linkify(message.text)}</div>
       </div>
     </div>
   );
@@ -83,7 +97,7 @@ function UserMessage({ message }: { message: Message }) {
           <span className="msg-time">{shortTime(message.timestamp)}</span>
           <span className="msg-name">You</span>
         </div>
-        <div className="bubble bubble-user">{message.text}</div>
+        <div className="bubble bubble-user">{linkify(message.text)}</div>
       </div>
     </div>
   );
@@ -146,7 +160,7 @@ function ExchangeCard({ messages }: { messages: Message[] }) {
 }
 
 function TypingRow({ channel }: { channel: ChannelId }) {
-  if (channel === 'team') {
+  if (channel === 'team' || channel === 'teams') {
     return (
       <div className="msg msg-char typing-row">
         <div className="typing-bubble">
@@ -173,8 +187,10 @@ function TypingRow({ channel }: { channel: ChannelId }) {
 
 export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpenPulse, onOpenOffice, onCallStandup }: ChatProps) {
   const channel = state.activeChannel;
-  const isTeam = channel === 'team';
-  const person = isTeam ? null : CHARACTERS[channel];
+  const isHuddle = channel === 'team';
+  const isTeams = channel === 'teams';
+  const isGroup = isHuddle || isTeams;
+  const person = isGroup ? null : CHARACTERS[channel];
   const messages = state.chats[channel];
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -190,7 +206,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
   }, [channel, messages.length, typing]);
 
   function submit(text: string) {
-    if (isTeam || typing) return;
+    if (isHuddle || typing) return;
     const trimmed = text.trim();
     if (!trimmed) return;
     onSend(channel, trimmed);
@@ -225,7 +241,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
           <Menu size={20} />
         </button>
 
-        {isTeam ? (
+        {isGroup ? (
           <div className="chat-id">
             <div className="avatar-stack" aria-hidden="true">
               {CHARACTER_ORDER.map((id) => (
@@ -234,12 +250,16 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
             </div>
             <div className="chat-id-text">
               <div className="chat-title-line">
-                <h2>The Huddle</h2>
-                <span className="chat-role">All {CHARACTER_ORDER.length} in one room</span>
+                <h2>{isHuddle ? 'The Huddle' : 'Teams Chat'}</h2>
+                <span className="chat-role">
+                  {isHuddle ? `All ${CHARACTER_ORDER.length} in one room` : 'All day, all in'}
+                </span>
               </div>
               <div className="chat-presence">
                 <span className="presence-dot is-live" />
-                <span>Stand-ups raise everyone’s awareness</span>
+                <span>
+                  {isHuddle ? 'Stand-ups raise everyone’s awareness' : 'Links, gossip and chaos all day'}
+                </span>
               </div>
             </div>
           </div>
@@ -299,7 +319,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
           ),
         )}
 
-        {isTeam && state.standupCount === 0 && (
+        {isHuddle && state.standupCount === 0 && (
           <div className="huddle-empty">
             <div className="huddle-empty-icon" aria-hidden="true">
               <Coffee size={26} />
@@ -315,7 +335,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
         {typing === channel && <TypingRow channel={channel} />}
       </div>
 
-      {isTeam ? (
+      {isHuddle ? (
         <footer className="huddle-bar">
           <div className="huddle-copy">
             <strong>Two-minute stand-up</strong>
@@ -352,8 +372,8 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
               onChange={(event) => handleDraftChange(event.target.value, event.currentTarget)}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder={PLACEHOLDERS[person!.id]}
-              aria-label={`Message ${person!.firstName}`}
+              placeholder={isTeams ? 'Message the Teams chat…' : PLACEHOLDERS[person!.id]}
+              aria-label={isTeams ? 'Message the Teams chat' : `Message ${person!.firstName}`}
               title="Enter to send · Shift+Enter for a new line"
               autoComplete="off"
             />

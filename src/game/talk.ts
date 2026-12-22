@@ -8,6 +8,7 @@ import {
   getLastDoneTask,
   getMetrics,
   getTask,
+  isTaskDone,
   joinNames,
   learnTask,
   learnTeammate,
@@ -88,7 +89,7 @@ export function runExchange(
   // Talking about a ticket can move it along when one of the two is a specialist.
   let helper: CharacterId | null = null;
   let workRes: WorkResult | null = null;
-  if (topic && topic.status !== 'done') {
+  if (topic && !isTaskDone(topic)) {
     if (strongAt(target, topic.skill)) helper = target;
     else if (strongAt(initiator, topic.skill)) helper = initiator;
     if (helper) workRes = applyWorkStep(state, helper, topic, 1);
@@ -137,7 +138,7 @@ function topicLines(
 ): ExchangeLine[] {
   const short = before.shortTitle;
   const fB = CHARACTERS[b].firstName;
-  const doneBefore = before.status === 'done';
+  const doneBefore = isTaskDone(before);
   const lines: ExchangeLine[] = [];
 
   // 1. The initiator opens the conversation.
@@ -562,7 +563,7 @@ function standupOwnLine(state: GameState, id: CharacterId): string {
   );
   if (extra) {
     const who = extra.assignee ? CHARACTERS[extra.assignee].firstName : null;
-    if (extra.status === 'done') {
+    if (isTaskDone(extra)) {
       line += ` Also, "${extra.shortTitle}" is closed.`;
     } else if (who) {
       line += ` Also, "${extra.shortTitle}" is at ${taskPercent(extra)}%, with ${who} on it.`;
@@ -627,7 +628,7 @@ export function runStandup(state: GameState): void {
 }
 
 function managerSummary(state: GameState): (avg: number) => string {
-  const done = state.tasks.filter((task) => task.status === 'done');
+  const done = state.tasks.filter(isTaskDone);
   const moving = state.tasks.filter((task) => task.status === 'in_progress');
   const open = state.tasks.filter((task) => task.status === 'open');
 

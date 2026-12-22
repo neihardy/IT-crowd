@@ -1,5 +1,6 @@
 import { Brain, Coffee, Menu, MousePointer2, Ticket } from 'lucide-react';
 import { DeskStation } from './DeskStation';
+import { OfficeActivity } from './OfficeActivity';
 import { OfficeRoom } from './OfficeRoom';
 import { SiteManager } from './SiteManager';
 import { getActiveTask, getLastDoneTask, getMetrics, taskPercent } from '../game/core';
@@ -75,8 +76,9 @@ export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle }: O
 
       <div className="office-body">
         <div className="office-stage">
-          <div className="office-room">
+          <div className={`office-room ${state.incident ? 'has-electrical' : ''}`}>
             <OfficeRoom />
+            <OfficeActivity game={state.game} incident={state.incident} />
             <SiteManager />
           </div>
           <div className="desk-layer">
