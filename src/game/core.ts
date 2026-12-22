@@ -20,12 +20,13 @@ import type {
   TaskState,
 } from './types';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
-export const CHANNEL_ORDER: ChannelId[] = ['team', 'maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
+export const CHANNEL_ORDER: ChannelId[] = ['team', 'teams', 'maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
 
 export const CHANNEL_META: Record<ChannelId, { name: string; sub: string }> = {
   team: { name: 'The Huddle', sub: 'Team stand-ups' },
+  teams: { name: 'Teams Chat', sub: 'All-day group chat' },
   maya: { name: 'Maya Chen', sub: 'Service Desk Lead' },
   jonah: { name: 'Jonah Reed', sub: 'Junior Developer' },
   rosemary: { name: 'Rosemary Vale', sub: 'IT Manager' },
@@ -51,6 +52,7 @@ export function newState(): GameState {
   const now = Date.now();
   const chats: Record<ChannelId, Message[]> = {
     team: [],
+    teams: [],
     maya: [],
     jonah: [],
     rosemary: [],
@@ -75,6 +77,37 @@ export function newState(): GameState {
     'system',
     'system',
     "Welcome to The Huddle. This is where the team comes together for a stand-up. Everyone shares what they are working on, and everyone learns what everyone knows. Call a stand-up whenever you like. More talking means more awareness.",
+  );
+
+  add(
+    'teams',
+    'system',
+    'system',
+    'Floor 3 Teams Chat. Everyone on the floor posts here all day: links, gossip, games and general chaos. Say anything you like.',
+  );
+  add(
+    'teams',
+    'jonah',
+    'chat',
+    'Has everyone seen this? https://vidloop.example/s/office-cat-vs-robot-vacuum — the cat wins. I have never been prouder.',
+  );
+  add(
+    'teams',
+    'klaus',
+    'chat',
+    '@Jonah. That link is not efficient. I have added it to my Important Folder. https://linkdrop.example/8-ways-to-sort-a-stapler',
+  );
+  add(
+    'teams',
+    'nadia',
+    'chat',
+    'A man just tried to sign in with a library card and a photo of a passport. I let him sign the guest book twice.',
+  );
+  add(
+    'teams',
+    'maya',
+    'chat',
+    'New rule: nobody touches the fuse box. I am looking at you, Jonah. https://social.example/trending/floor3-fridge',
   );
 
   add(
@@ -132,11 +165,13 @@ export function newState(): GameState {
     version: STATE_VERSION,
     activeChannel: 'maya',
     chats,
-    unread: { team: 0, maya: 0, jonah: 0, rosemary: 0, klaus: 0, bruno: 0, nadia: 0 },
+    unread: { team: 0, teams: 0, maya: 0, jonah: 0, rosemary: 0, klaus: 0, bruno: 0, nadia: 0 },
     tasks: TASKS.map((task) => ({ ...task, status: 'open', assignee: null, stepsDone: 0 })),
     team,
     pairCounts: {},
     standupCount: 0,
+    incident: null,
+    game: null,
     nextId,
     won: false,
     justWon: false,
@@ -239,8 +274,13 @@ export function isStandupRequest(norm: string): boolean {
 /* State helpers                                                      */
 /* ------------------------------------------------------------------ */
 
+/** A ticket counts as done only when it was closed correctly. */
+export function isTaskDone(task: TaskState): boolean {
+  return task.status === 'done' && !task.wrongInfo;
+}
+
 export function getMetrics(state: GameState): Metrics {
-  const tasksDone = state.tasks.filter((task) => task.status === 'done').length;
+  const tasksDone = state.tasks.filter(isTaskDone).length;
   const tasksTotal = state.tasks.length;
   const total = CHARACTER_ORDER.reduce((sum, id) => sum + state.team[id].awareness, 0);
   const awarenessAvg = Math.round(total / CHARACTER_ORDER.length);
@@ -277,7 +317,7 @@ export function getActiveTask(state: GameState, id: CharacterId): TaskState | un
 }
 
 export function getLastDoneTask(state: GameState, id: CharacterId): TaskState | undefined {
-  return [...state.tasks].reverse().find((task) => task.status === 'done' && task.assignee === id);
+  return [...state.tasks].reverse().find((task) => isTaskDone(task) && task.assignee === id);
 }
 
 export function focusClause(state: GameState, id: CharacterId): string {
@@ -306,6 +346,9 @@ export function getFocusLabel(state: GameState, id: CharacterId): string {
 
 export function statusLine(task: TaskState): string {
   const who = task.assignee ? CHARACTERS[task.assignee].firstName : null;
+  if (task.wrongInfo) {
+    return `closed with the wrong information${who ? ` by ${who}` : ''} — it needs a re-check and a proper close.`;
+  }
   if (task.status === 'done') return who ? `done — ${who} closed it.` : 'done.';
   if (task.status === 'open') return 'not started — nobody has picked it up yet.';
   let line = `${taskPercent(task)}% there (${task.stepsDone}/${task.steps} steps)${who ? `, ${who} on it` : ''}.`;
@@ -394,9 +437,22 @@ export function applyWorkStep(
   task: TaskState,
   gainOverride?: number,
 ): WorkResult {
-  if (task.status === 'done') {
+  if (task.status === 'done' && !task.wrongInfo) {
     learnTask(state.team[worker], task.id);
     return { alreadyDone: true, justCompleted: false, firstTouch: false, action: null, nextAction: null, gained: 0 };
+  }
+
+  // A ticket closed with the wrong information is re-opened and closed again properly.
+  if (task.status === 'done' && task.wrongInfo) {
+    task.wrongInfo = false;
+    const gained = Math.max(1, Math.min(gainOverride ?? (strongAt(worker, task.skill) ? 2 : 1), task.steps - task.stepsDone));
+    task.stepsDone = task.steps;
+    task.assignee = worker;
+    task.status = 'done';
+    learnTask(state.team[worker], task.id);
+    learnTask(state.team.rosemary, task.id);
+    const action = `Re-opened "${task.shortTitle}" with the right details and checked it properly. ${task.actions[task.steps - 1]}`;
+    return { alreadyDone: false, justCompleted: true, firstTouch: false, action, nextAction: null, gained };
   }
 
   const wasOpen = task.status === 'open';

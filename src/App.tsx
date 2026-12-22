@@ -6,6 +6,7 @@ import { Sidebar } from './components/Sidebar';
 import { WinModal } from './components/WinModal';
 import { ackWin, newState, openChannel, postUserMessage } from './game/core';
 import { callStandup, getSuggestions, respondToMessage } from './game/engine';
+import { tickOffice } from './game/events';
 import { loadState, saveState } from './game/storage';
 import type { ChannelId, GameState } from './game/types';
 
@@ -18,6 +19,20 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pulseOpen, setPulseOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const typingRef = useRef<ChannelId | null>(null);
+
+  useEffect(() => {
+    typingRef.current = typing;
+  }, [typing]);
+
+  // Random office life: Teams chatter, games, electrical problems and bad ticket closes.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (typingRef.current) return;
+      setState((prev) => tickOffice(prev));
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Save only settled states, so a reload mid-reply never leaves a message hanging.
   useEffect(() => {
@@ -68,7 +83,7 @@ export default function App() {
     setPulseOpen(false);
     setState((prev) => postUserMessage(prev, channel, text));
     setTyping(channel);
-    const delay = channel === 'team' ? 850 : Math.min(1150, 620 + text.length * 5);
+    const delay = channel === 'team' || channel === 'teams' ? 850 : Math.min(1150, 620 + text.length * 5);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       setState((prev) => respondToMessage(prev, channel, text));

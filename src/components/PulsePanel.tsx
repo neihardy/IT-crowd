@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   Check,
   FileSpreadsheet,
   KeyRound,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { AWARENESS_GOAL, CHARACTERS, CHARACTER_ORDER } from '../game/data';
-import { getMetrics, taskPercent } from '../game/core';
+import { getMetrics, isTaskDone, taskPercent } from '../game/core';
 import type { GameState, Metrics } from '../game/types';
 
 interface PulsePanelProps {
@@ -126,16 +127,18 @@ export function PulsePanel({ state, open, onClose }: PulsePanelProps) {
               const Icon = TASK_ICONS[task.id] ?? Printer;
               const percent = taskPercent(task);
               const assignee = task.assignee ? CHARACTERS[task.assignee] : null;
-              const statusLabel =
-                task.status === 'in_progress'
+              const wrong = !!task.wrongInfo;
+              const statusLabel = wrong
+                ? 'Wrong info · re-check'
+                : task.status === 'in_progress'
                   ? `${percent}% · In progress`
-                  : task.status === 'done'
+                  : isTaskDone(task)
                     ? 'Closed'
                     : 'Not started';
               return (
                 <article
                   key={task.id}
-                  className={`ticket ticket-${task.status} ticket-${task.skill}`}
+                  className={`ticket ticket-${task.status} ticket-${task.skill} ${wrong ? 'ticket-wrong' : ''}`}
                   title={`${task.code} — ${task.description}`}
                 >
                   <div className="ticket-head">
@@ -149,10 +152,16 @@ export function PulsePanel({ state, open, onClose }: PulsePanelProps) {
                         <span className={`priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
                       </div>
                     </div>
-                    {task.status === 'done' && (
-                      <span className="ticket-check" aria-label="Closed">
-                        <Check size={13} />
+                    {wrong ? (
+                      <span className="ticket-check ticket-warn" aria-label="Closed with the wrong information">
+                        <AlertTriangle size={13} />
                       </span>
+                    ) : (
+                      task.status === 'done' && (
+                        <span className="ticket-check" aria-label="Closed">
+                          <Check size={13} />
+                        </span>
+                      )
                     )}
                   </div>
                   <div className="ticket-progress" aria-hidden="true">
@@ -169,7 +178,7 @@ export function PulsePanel({ state, open, onClose }: PulsePanelProps) {
                         'Unassigned'
                       )}
                     </span>
-                    <span className={`ticket-status status-${task.status}`}>{statusLabel}</span>
+                    <span className={`ticket-status status-${wrong ? 'wrong' : task.status}`}>{statusLabel}</span>
                   </div>
                 </article>
               );

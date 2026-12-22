@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, Coffee, RotateCcw, X } from 'lucide-react';
+import { Building2, Coffee, MessagesSquare, RotateCcw, X } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { CHARACTERS, CHARACTER_ORDER } from '../game/data';
 import { CHANNEL_META, getMetrics } from '../game/core';
@@ -39,6 +39,7 @@ export function Sidebar({ state, open, officeActive, onClose, onOpenOffice, onOp
   }
 
   const teamActive = !officeActive && state.activeChannel === 'team';
+  const teamsActive = !officeActive && state.activeChannel === 'teams';
 
   return (
     <aside className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Office channels">
@@ -89,6 +90,26 @@ export function Sidebar({ state, open, officeActive, onClose, onOpenOffice, onOp
           </span>
           {state.unread.team > 0 ? (
             <span className="unread">{state.unread.team}</span>
+          ) : (
+            <span className="channel-meta">{CHARACTER_ORDER.length} in</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={`channel channel-teams ${teamsActive ? 'is-active' : ''}`}
+          onClick={() => onOpenChannel('teams')}
+          aria-current={teamsActive ? 'page' : undefined}
+        >
+          <span className="team-mark teams-mark" aria-hidden="true">
+            <MessagesSquare size={19} />
+          </span>
+          <span className="channel-text">
+            <span className="channel-name">{CHANNEL_META.teams.name}</span>
+            <span className="channel-sub">{CHANNEL_META.teams.sub}</span>
+          </span>
+          {state.unread.teams > 0 ? (
+            <span className="unread">{state.unread.teams}</span>
           ) : (
             <span className="channel-meta">{CHARACTER_ORDER.length} in</span>
           )}
