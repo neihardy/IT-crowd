@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Floor 3 server: static app, admin login, password change and LLM settings.
+"""Floor 3 server: static app, admin login, password change, characters and LLM calls.
 
-Run:  python3 server.py [--host 0.0.0.0] [--port 8787]
+Needs Python 3.8 or newer and only the Python standard library.
 
-The admin login and LLM settings live in ./data (admin.json and llm.json).
-Only the Python standard library is used.
+Run on macOS or Linux:
+    python3 server.py                    # serves on all network interfaces, port 8787
+    python3 server.py --host 127.0.0.1   # local machine only, no macOS firewall prompt
+    python3 server.py --port 9000        # use another port
+
+On macOS use the command `python3` (not `python`). If macOS asks whether Python may
+accept incoming network connections, click Allow (or use --host 127.0.0.1).
+The admin login, characters, prompt and LLM settings live in ./data.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ import json
 import mimetypes
 import os
 import secrets
+import sys
 import threading
 import time
 import urllib.error
@@ -22,6 +29,9 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+if sys.version_info < (3, 8):
+    raise SystemExit("Floor 3 server needs Python 3.8 or newer. Run it with: python3 server.py")
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("FLOOR3_DATA_DIR", ROOT / "data"))
@@ -335,9 +345,21 @@ def upstream_json(method: str, url: str, headers: dict | None = None, payload: d
         except ValueError:
             return error.code, {"error": {"message": raw[:600]}}
     except urllib.error.URLError as error:
-        return 0, {"error": {"message": f"Could not reach {url}: {error.reason}"}}
+        message = f"Could not reach {url}: {error.reason}"
+        if "certificate" in str(error.reason).lower():
+            message += (
+                " On macOS, run '/Applications/Python 3.x/Install Certificates.command' once, "
+                "or use the python3 from Xcode Command Line Tools."
+            )
+        return 0, {"error": {"message": message}}
     except (TimeoutError, OSError) as error:
-        return 0, {"error": {"message": f"Request to {url} failed: {error}"}}
+        message = f"Request to {url} failed: {error}"
+        if "certificate" in str(error).lower():
+            message += (
+                " On macOS, run '/Applications/Python 3.x/Install Certificates.command' once, "
+                "or use the python3 from Xcode Command Line Tools."
+            )
+        return 0, {"error": {"message": message}}
 
 
 def error_message(payload, status: int) -> str:
@@ -1041,16 +1063,43 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Floor 3 app and admin backend")
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8787)
+    parser = argparse.ArgumentParser(
+        description="Floor 3 app and admin backend (Python 3, macOS and Linux)",
+        epilog=(
+            "Examples:\n"
+            "  python3 server.py\n"
+            "  python3 server.py --host 127.0.0.1 --port 8787\n"
+            "  python3 server.py --port 9000\n"
+            "On macOS use python3, not python. To reset the admin login: python3 reset_admin_password.py"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--host", default="0.0.0.0", help="address to listen on (default: 0.0.0.0, all interfaces)")
+    parser.add_argument("--port", type=int, default=8787, help="port to listen on (default: 8787)")
     args = parser.parse_args()
 
     ensure_data()
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"Floor 3 server running on http://{args.host}:{args.port}")
-    print(f"Admin panel: http://localhost:{args.port}/admin")
-    print(f"Data folder: {DATA_DIR}")
+    try:
+        httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    except OSError as error:
+        print(f"Could not start the server on {args.host}:{args.port}: {error}", file=sys.stderr)
+        if getattr(error, "errno", None) == 13:
+            print("Permission denied. Pick a port above 1024, for example: python3 server.py --port 8788", file=sys.stderr)
+        else:
+            print(
+                f"The port may already be in use. Try another one, for example: python3 server.py --port {args.port + 1}",
+                file=sys.stderr,
+            )
+        raise SystemExit(1)
+
+    shown_host = "localhost" if args.host in ("0.0.0.0", "::") else args.host
+    print(f"Floor 3 server running on http://{shown_host}:{args.port}", flush=True)
+    print(f"Game:        http://{shown_host}:{args.port}/", flush=True)
+    print(f"Admin panel: http://{shown_host}:{args.port}/admin", flush=True)
+    print(f"Data folder: {DATA_DIR}", flush=True)
+    print(f"Python {sys.version.split()[0]} on {sys.platform}. Press Ctrl+C to stop.", flush=True)
+    if args.host in ("0.0.0.0", "::") and sys.platform == "darwin":
+        print("macOS may ask to allow incoming connections. Click Allow, or use --host 127.0.0.1.", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
