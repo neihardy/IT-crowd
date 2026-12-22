@@ -1,4 +1,4 @@
-import { CHARACTERS, CHARACTER_ORDER } from './data';
+import { CHARACTERS, coreOrder } from './data';
 import { addAwareness, addMessage, getTask, isTaskDone, updateWin } from './core';
 import type { CharacterId, ChannelId, GameState, IssueKind, OfficeIssue } from './types';
 
@@ -561,7 +561,7 @@ function postThread(state: GameState, thread: TeamPost[]): void {
 
 function startGame(state: GameState, now: number, random: () => number): void {
   const def = pick(GAMES, random);
-  const pool = [...CHARACTER_ORDER];
+  const pool = [...coreOrder()];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -628,10 +628,10 @@ function closeWithWrongInfo(state: GameState, random: () => number): boolean {
   const task = getTask(state, pick(candidates, random).id);
   task.wrongInfo = true;
 
-  const closer: CharacterId = task.assignee ?? pick(CHARACTER_ORDER, random);
+  const closer: CharacterId = task.assignee && CHARACTERS[task.assignee] ? task.assignee : pick(coreOrder(), random);
   addMessage(state, 'teams', closer, 'chat', WRONG_CLOSE_LINES[closer](task.shortTitle));
 
-  const others = CHARACTER_ORDER.filter((id) => id !== closer);
+  const others = coreOrder().filter((id) => id !== closer);
   const reactor = pick(others, random);
   const reaction = pick(WRONG_REACTIONS, random);
   addMessage(state, 'teams', reactor, 'chat', reaction(task.shortTitle));
@@ -690,7 +690,7 @@ export function tickOffice(
     if (!state.incident) {
       startIssue(state, now, random);
     } else {
-      const speaker = pick(CHARACTER_ORDER, random);
+      const speaker = pick(coreOrder(), random);
       addMessage(state, 'teams', speaker, 'chat', pick(ISSUE_REMINDERS, random));
     }
     return state;
@@ -703,7 +703,7 @@ export function tickOffice(
 
   if (roll < 0.94) {
     const state = structuredClone(prev);
-    const speaker = pick(CHARACTER_ORDER, random);
+    const speaker = pick(coreOrder(), random);
     addMessage(state, 'teams', speaker, 'chat', teamsReply(speaker, Math.floor(random() * 97)));
     return state;
   }

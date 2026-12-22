@@ -1,4 +1,4 @@
-export type CharacterId = 'maya' | 'jonah' | 'rosemary' | 'klaus' | 'bruno' | 'nadia';
+export type CharacterId = string;
 
 export type ChannelId = CharacterId | 'team' | 'teams';
 
@@ -24,6 +24,8 @@ export interface CharacterDef {
   skills: Skill[];
   /** What this person is doing when no ticket is in progress. */
   deskStatus: string;
+  /** How this person talks and behaves, used by the LLM roleplay prompt. */
+  personality: string;
 }
 
 export interface TaskDef {

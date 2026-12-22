@@ -187,11 +187,27 @@ function NadiaFace() {
   );
 }
 
+const KNOWN_FACES = ['maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
+
+function GenericFace({ color }: { color: string }) {
+  return (
+    <>
+      <circle cx="32" cy="26" r="13" fill={color} stroke={INK} strokeWidth="2.4" />
+      <path d="M8 62c2-14 11-21 24-21s22 7 24 21z" fill={color} stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="27" cy="26" r="1.9" fill="#fffdf8" />
+      <circle cx="37" cy="26" r="1.9" fill="#fffdf8" />
+      <path d="M27 32c3 2.6 7 2.6 10 0" fill="none" stroke="#fffdf8" strokeWidth="2" strokeLinecap="round" />
+    </>
+  );
+}
+
 export function Avatar({ id, size = 40, className = '', bust = false }: AvatarProps) {
+  const person = CHARACTERS[id];
+  const known = KNOWN_FACES.includes(id);
   return (
     <span
       className={`avatar ${bust ? 'avatar-bust' : ''} ${className}`.trim()}
-      style={bust ? undefined : { width: size, height: size, backgroundColor: CHARACTERS[id].soft }}
+      style={bust ? undefined : { width: size, height: size, backgroundColor: person?.soft ?? '#dcd5c6' }}
       aria-hidden="true"
     >
       <svg viewBox="0 0 64 64" width="100%" height="100%" focusable="false">
@@ -201,6 +217,7 @@ export function Avatar({ id, size = 40, className = '', bust = false }: AvatarPr
         {id === 'klaus' && <KlausFace />}
         {id === 'bruno' && <BrunoFace />}
         {id === 'nadia' && <NadiaFace />}
+        {!known && <GenericFace color={person?.color ?? '#2C8C83'} />}
       </svg>
     </span>
   );

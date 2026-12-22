@@ -4,6 +4,7 @@ import { OfficeActivity } from './OfficeActivity';
 import { OfficeRoom } from './OfficeRoom';
 import { SiteManager } from './SiteManager';
 import { getActiveTask, getLastDoneTask, getMetrics, taskPercent } from '../game/core';
+import { CHARACTERS } from '../game/data';
 import type { ChannelId, CharacterId, GameState } from '../game/types';
 
 interface OfficeViewProps {
@@ -15,7 +16,7 @@ interface OfficeViewProps {
   onOpenTeams: () => void;
 }
 
-type DeskId = Extract<CharacterId, 'maya' | 'jonah' | 'rosemary' | 'klaus'>;
+type DeskId = 'maya' | 'jonah' | 'rosemary' | 'klaus';
 
 const DESK_ORDER: DeskId[] = ['rosemary', 'klaus', 'maya', 'jonah'];
 
@@ -93,7 +94,7 @@ export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle, onO
             <SiteManager />
           </div>
           <div className="desk-layer">
-            {DESK_ORDER.map((id) => (
+            {DESK_ORDER.filter((id) => CHARACTERS[id]).map((id) => (
               <DeskStation
                 key={id}
                 id={id}

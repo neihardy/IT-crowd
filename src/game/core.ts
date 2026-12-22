@@ -22,7 +22,9 @@ import type {
 
 export const STATE_VERSION = 6;
 
-export const CHANNEL_ORDER: ChannelId[] = ['team', 'teams', 'maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
+export function channelOrder(): ChannelId[] {
+  return ['team', 'teams', ...CHARACTER_ORDER];
+}
 
 export const CHANNEL_META: Record<ChannelId, { name: string; sub: string }> = {
   team: { name: 'The Huddle', sub: 'Team stand-ups' },
@@ -50,16 +52,8 @@ const NAME_ALIASES: Record<CharacterId, string[]> = {
 
 export function newState(): GameState {
   const now = Date.now();
-  const chats: Record<ChannelId, Message[]> = {
-    team: [],
-    teams: [],
-    maya: [],
-    jonah: [],
-    rosemary: [],
-    klaus: [],
-    bruno: [],
-    nadia: [],
-  };
+  const chats: Record<ChannelId, Message[]> = { team: [], teams: [] };
+  for (const id of CHARACTER_ORDER) chats[id] = [];
   let nextId = 1;
 
   const add = (channel: ChannelId, sender: SenderId, kind: MessageKind, text: string) => {
@@ -154,18 +148,22 @@ export function newState(): GameState {
 
   const team = {} as Record<CharacterId, CharacterState>;
   for (const id of CHARACTER_ORDER) {
+    const knowledge = INITIAL_KNOWLEDGE[id];
     team[id] = {
-      awareness: INITIAL_AWARENESS[id],
-      knownTasks: [...INITIAL_KNOWLEDGE[id].tasks],
-      knownTeammates: [...INITIAL_KNOWLEDGE[id].teammates],
+      awareness: INITIAL_AWARENESS[id] ?? 25,
+      knownTasks: knowledge ? [...knowledge.tasks] : [],
+      knownTeammates: knowledge ? [...knowledge.teammates] : [],
     };
   }
+
+  const unread: Record<ChannelId, number> = { team: 0, teams: 0 };
+  for (const id of CHARACTER_ORDER) unread[id] = 0;
 
   return {
     version: STATE_VERSION,
     activeChannel: 'maya',
     chats,
-    unread: { team: 0, teams: 0, maya: 0, jonah: 0, rosemary: 0, klaus: 0, bruno: 0, nadia: 0 },
+    unread,
     tasks: TASKS.map((task) => ({ ...task, status: 'open', assignee: null, stepsDone: 0 })),
     team,
     pairCounts: {},
@@ -177,6 +175,75 @@ export function newState(): GameState {
     won: false,
     justWon: false,
   };
+}
+
+/** Add channels and team data for new characters, and drop channels for deleted ones. */
+export function syncRoster(prev: GameState): GameState {
+  const channels: ChannelId[] = ['team', 'teams', ...CHARACTER_ORDER];
+  const state = structuredClone(prev);
+  let changed = false;
+
+  for (const channel of channels) {
+    if (!Array.isArray(state.chats[channel])) {
+      state.chats[channel] = [];
+      changed = true;
+    }
+    if (typeof state.unread[channel] !== 'number') {
+      state.unread[channel] = 0;
+      changed = true;
+    }
+  }
+  for (const key of Object.keys(state.chats)) {
+    if (!channels.includes(key)) {
+      delete state.chats[key];
+      changed = true;
+    }
+  }
+  for (const key of Object.keys(state.unread)) {
+    if (!channels.includes(key)) {
+      delete state.unread[key];
+      changed = true;
+    }
+  }
+
+  for (const id of CHARACTER_ORDER) {
+    if (!state.team[id]) {
+      const knowledge = INITIAL_KNOWLEDGE[id];
+      state.team[id] = {
+        awareness: INITIAL_AWARENESS[id] ?? 25,
+        knownTasks: knowledge ? [...knowledge.tasks] : [],
+        knownTeammates: knowledge ? [...knowledge.teammates] : [],
+      };
+      changed = true;
+    }
+  }
+  for (const key of Object.keys(state.team)) {
+    if (!CHARACTER_ORDER.includes(key)) {
+      delete state.team[key];
+      changed = true;
+    }
+  }
+
+  if (!channels.includes(state.activeChannel)) {
+    state.activeChannel = 'maya';
+    changed = true;
+  }
+  if (state.game) {
+    const players = state.game.players.filter((id) => CHARACTER_ORDER.includes(id));
+    if (players.length === 0) {
+      state.game = null;
+      changed = true;
+    } else if (players.length !== state.game.players.length) {
+      state.game.players = players;
+      changed = true;
+    }
+  }
+  if (state.gameReminded.some((id) => !CHARACTER_ORDER.includes(id))) {
+    state.gameReminded = state.gameReminded.filter((id) => CHARACTER_ORDER.includes(id));
+    changed = true;
+  }
+
+  return changed ? state : prev;
 }
 
 export function openChannel(prev: GameState, channel: ChannelId): GameState {
@@ -254,8 +321,14 @@ export function matchTasks(norm: string): string[] {
 export function findPeople(norm: string): CharacterId[] {
   const hits: { id: CharacterId; pos: number }[] = [];
   for (const id of CHARACTER_ORDER) {
+    const person = CHARACTERS[id];
+    const aliases =
+      NAME_ALIASES[id] ??
+      [id, person?.name, person?.firstName, person?.role]
+        .filter(Boolean)
+        .map((alias) => String(alias).toLowerCase());
     let pos = Infinity;
-    for (const alias of NAME_ALIASES[id]) {
+    for (const alias of aliases) {
       const i = findPhraseIndex(norm, alias);
       if (i >= 0) pos = Math.min(pos, i);
     }
@@ -283,7 +356,7 @@ export function isTaskDone(task: TaskState): boolean {
 export function getMetrics(state: GameState): Metrics {
   const tasksDone = state.tasks.filter(isTaskDone).length;
   const tasksTotal = state.tasks.length;
-  const total = CHARACTER_ORDER.reduce((sum, id) => sum + state.team[id].awareness, 0);
+  const total = CHARACTER_ORDER.reduce((sum, id) => sum + (state.team[id]?.awareness ?? 0), 0);
   const awarenessAvg = Math.round(total / CHARACTER_ORDER.length);
   return { tasksDone, tasksTotal, awarenessAvg, goalsMet: tasksDone === tasksTotal && awarenessAvg >= AWARENESS_GOAL };
 }
@@ -372,8 +445,8 @@ export function addMessage(
   return message;
 }
 
-export function reply(state: GameState, speaker: CharacterId, text: string): void {
-  addMessage(state, speaker, speaker, 'chat', text);
+export function reply(state: GameState, speaker: CharacterId, text: string, channel: ChannelId = speaker): void {
+  addMessage(state, channel, speaker, 'chat', text);
 }
 
 export function learnTask(character: CharacterState, taskId: string): boolean {

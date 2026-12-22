@@ -74,7 +74,7 @@ function SystemNote({ text }: { text: string }) {
 }
 
 function CharacterMessage({ message }: { message: Message }) {
-  const person = CHARACTERS[message.sender as CharacterId];
+  const person = CHARACTERS[message.sender as CharacterId] ?? CHARACTERS.maya;
   return (
     <div className="msg msg-char">
       <Avatar id={person.id} size={34} className="msg-avatar" />
@@ -244,7 +244,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
         {isGroup ? (
           <div className="chat-id">
             <div className="avatar-stack" aria-hidden="true">
-              {CHARACTER_ORDER.map((id) => (
+              {CHARACTER_ORDER.slice(0, 6).map((id) => (
                 <Avatar key={id} id={id} size={34} />
               ))}
             </div>
@@ -372,7 +372,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
               onChange={(event) => handleDraftChange(event.target.value, event.currentTarget)}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder={isTeams ? 'Message the Teams chat…' : PLACEHOLDERS[person!.id]}
+              placeholder={isTeams ? 'Message the Teams chat…' : (PLACEHOLDERS[person!.id] ?? `Message ${person!.firstName}…`)}
               aria-label={isTeams ? 'Message the Teams chat' : `Message ${person!.firstName}`}
               title="Enter to send · Shift+Enter for a new line"
               autoComplete="off"
