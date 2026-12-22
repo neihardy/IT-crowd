@@ -24,6 +24,8 @@ const PLACEHOLDERS: Record<CharacterId, string> = {
   jonah: 'Tell Jonah what to do…',
   rosemary: 'Ask Rosemary for the picture…',
   klaus: 'Give Klaus a task…',
+  bruno: 'Give Bruno a task…',
+  nadia: 'Tell Nadia what to do…',
 };
 
 function groupMessages(messages: Message[]): MsgGroup[] {
@@ -233,7 +235,7 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
             <div className="chat-id-text">
               <div className="chat-title-line">
                 <h2>The Huddle</h2>
-                <span className="chat-role">All four in one room</span>
+                <span className="chat-role">All {CHARACTER_ORDER.length} in one room</span>
               </div>
               <div className="chat-presence">
                 <span className="presence-dot is-live" />
@@ -304,8 +306,8 @@ export function Chat({ state, typing, suggestions, onSend, onOpenSidebar, onOpen
             </div>
             <h3>Nobody has stood up yet.</h3>
             <p>
-              Call the first stand-up. Maya, Jonah, and Klaus each share an update, Rosemary sums it up, and everyone
-              pools what they know. Team awareness goes up, and the updates get sharper.
+              Call the first stand-up. Everyone shares an update, Rosemary sums it up, and the whole team pools what
+              they know. Team awareness goes up, and the updates get sharper.
             </p>
           </div>
         )}

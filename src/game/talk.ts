@@ -231,6 +231,8 @@ const DONE_OPEN: Record<CharacterId, Fn> = {
   jonah: (f, s) => `${f}! Did you hear? "${s}" is finally done.`,
   rosemary: (f, s) => `Quick sync on "${s}", ${f}. I hear it's closed — anything I should know?`,
   klaus: (f, s) => `${f}, eine kurze Frage: "${s}" is done, ja? Any loose ends?`,
+  bruno: (f, s) => `${f}, I hear "${s}" is closed. Anything left on the log?`,
+  nadia: (f, s) => `Hey ${f}, quick check on "${s}". I heard it's done?`,
 };
 
 const KNOWN_OPEN: Record<CharacterId, Fn> = {
@@ -238,6 +240,8 @@ const KNOWN_OPEN: Record<CharacterId, Fn> = {
   jonah: (f, s) => `Hey ${f}, quick one about "${s}". How's it looking?`,
   rosemary: (f, s) => `${f}, give me the short version on "${s}".`,
   klaus: (f, s) => `Kurze Abstimmung, ${f}: "${s}". What is the stand?`,
+  bruno: (f, s) => `${f}, let's talk about "${s}". What's the status?`,
+  nadia: (f, s) => `${f}, quick one about "${s}". Where are we?`,
 };
 
 const UNKNOWN_OPEN: Record<CharacterId, Fn> = {
@@ -245,6 +249,8 @@ const UNKNOWN_OPEN: Record<CharacterId, Fn> = {
   jonah: (f, s) => `Hey ${f}, what's happening with "${s}"? Nobody tells me anything.`,
   rosemary: (f, s) => `${f}, I need the picture on "${s}". What do you know?`,
   klaus: (f, s) => `${f}, ich brauche Ordnung on "${s}". What is the stand?`,
+  bruno: (f, s) => `${f}, what's the story with "${s}"? I'm out of the loop.`,
+  nadia: (f, s) => `Hey ${f}, what's happening with "${s}"? I haven't heard a thing.`,
 };
 
 function targetWorkLine(
@@ -264,6 +270,10 @@ function targetWorkLine(
       return `I've just moved it along. ${action} ${justCompleted ? `"${short}" is now closed.` : `Next up: ${next}`}`;
     case 'klaus':
       return `Jawohl. ${action} ${justCompleted ? `Fertig. "${short}" is complete.` : `Next step: ${next}`}`;
+    case 'bruno':
+      return `Right, I'm on it. ${action} ${tail}`;
+    case 'nadia':
+      return `Leave it with me. ${action} ${tail}`;
   }
 }
 
@@ -284,6 +294,10 @@ function helperWorkLine(
       return `Then I'll move it forward myself. ${action} ${justCompleted ? `"${short}" is complete.` : `Next up: ${next}`}`;
     case 'klaus':
       return `Dann mache ich das. ${action} ${justCompleted ? `Fertig. "${short}" is complete.` : `Next step: ${next}`}`;
+    case 'bruno':
+      return `Then I'll take a look. ${action} ${tail}`;
+    case 'nadia':
+      return `Let me help with that. ${action} ${tail}`;
   }
 }
 
@@ -298,6 +312,10 @@ function newsToMeLine(id: CharacterId, short: string, doneBefore: boolean): stri
         return `"${short}" is news to me. I don't like being the last to know — but good.`;
       case 'klaus':
         return `"${short}" is done? Das ist mir neu. News to me. But a closed ticket is always welcome.`;
+      case 'bruno':
+        return `"${short}" is done? That's news to me. But good news.`;
+      case 'nadia':
+        return `"${short}" is done? I didn't have that on my sheet. Good, though.`;
     }
   }
   switch (id) {
@@ -309,6 +327,10 @@ function newsToMeLine(id: CharacterId, short: string, doneBefore: boolean): stri
       return `"${short}" is news to me. I don't like being the last to know.`;
     case 'klaus':
       return `"${short}"? Das ist mir neu — news to me. I cannot give an orderly update on what I have not been told.`;
+    case 'bruno':
+      return `"${short}"? That's news to me. I can't give you an update until someone fills me in.`;
+    case 'nadia':
+      return `"${short}"? That's the first I've heard of it. I can't tell you what I don't know.`;
   }
 }
 
@@ -324,6 +346,10 @@ function doneAnswerLine(id: CharacterId, before: TaskState): string {
       return `"${short}" is closed${owner ? `, ${owner} saw it through` : ''}. Clean.`;
     case 'klaus':
       return `"${short}" is complete${owner ? ` — ${owner} closed it` : ''}. Ordnung.`;
+    case 'bruno':
+      return `"${short}" is done${owner ? ` — ${owner} closed it` : ''}. It's in the log.`;
+    case 'nadia':
+      return `"${short}" is already closed${owner ? ` — ${owner} handled it` : ''}. I checked the sheet.`;
   }
 }
 
@@ -337,6 +363,10 @@ function openAnswerLine(id: CharacterId, short: string): string {
       return `"${short}" is still open. Nobody has picked it up yet.`;
     case 'klaus':
       return `"${short}" is open. Unstarted. This is not efficient, but it is the truth.`;
+    case 'bruno':
+      return `"${short}"? Nobody has started it yet. I would have noticed.`;
+    case 'nadia':
+      return `"${short}"? Still open. Nobody has picked it up yet.`;
   }
 }
 
@@ -354,6 +384,10 @@ function progressAnswerLine(id: CharacterId, before: TaskState): string {
       return `It's moving: ${before.stepsDone} of ${before.steps} steps on "${short}"${who ? `, ${who} on it` : ''}. Next up: ${next}`;
     case 'klaus':
       return `"${short}" is in progress. ${percent}% complete${who ? `, ${who} responsible` : ''}. Next step: ${next}`;
+    case 'bruno':
+      return `Last I checked, "${short}" was ${percent}% there${who ? `, with ${who} on it` : ''}. Next up: ${next}`;
+    case 'nadia':
+      return `It's about ${percent}% done${who ? ` — ${who} is on it` : ''}. Still to do: ${next}`;
   }
 }
 
@@ -362,6 +396,8 @@ const DONE_REACTION: Record<CharacterId, (tip: string) => string> = {
   jonah: (tip) => `Nice one! ${tip}`,
   rosemary: (tip) => `Good. I'll take the win. For the record: ${tip}`,
   klaus: (tip) => `Sehr gut. A closed ticket is a beautiful thing. ${tip}`,
+  bruno: (tip) => `Good. ${tip}`,
+  nadia: (tip) => `Nice one! ${tip}`,
 };
 
 const ACK_LINE: Record<CharacterId, (justCompleted: boolean) => string> = {
@@ -372,6 +408,8 @@ const ACK_LINE: Record<CharacterId, (justCompleted: boolean) => string> = {
     done
       ? 'Wunderbar. A problem solved by talking. Almost German.'
       : 'Gut. Keep me informed. I like to be informed.',
+  bruno: (done) => (done ? "And it's done. Clean work." : 'Good. Keep me posted.'),
+  nadia: (done) => (done ? "And it's closed. Great teamwork!" : 'Lovely. Keep me posted.'),
 };
 
 const LANE_LINE: Record<CharacterId, (owners: string) => string> = {
@@ -379,6 +417,8 @@ const LANE_LINE: Record<CharacterId, (owners: string) => string> = {
   jonah: (owners) => `Yeah, that's above our pay grade. ${owners} know that stuff.`,
   rosemary: (owners) => `That belongs with ${owners}. Let's get them on it.`,
   klaus: (owners) => `Das ist nicht unser Fachgebiet. ${owners} should take this. It is only efficient.`,
+  bruno: (owners) => `That's not really my lane. ${owners} should take a look.`,
+  nadia: (owners) => `That's above my pay grade. ${owners} know that stuff.`,
 };
 
 const CLOSING: Record<CharacterId, Record<'completed' | 'working' | 'thanks' | 'closed' | 'leave', string>> = {
@@ -410,6 +450,20 @@ const CLOSING: Record<CharacterId, Record<'completed' | 'working' | 'thanks' | '
     closed: 'Alles in Ordnung. We are finished here.',
     leave: 'Ja. I will make a note. Notes are important.',
   },
+  bruno: {
+    completed: "Closed and logged. You're welcome.",
+    working: "I'll keep at it and let you know.",
+    thanks: 'Thanks. That helps.',
+    closed: 'Nothing loose. Logged and closed.',
+    leave: "Fine by me. I'll flag it if I hear anything.",
+  },
+  nadia: {
+    completed: "Sorted! I'll update the board before anyone notices.",
+    working: "On it. I'll shout when it's done.",
+    thanks: 'Lifesaver. I will stay on it.',
+    closed: "All quiet. I'm as surprised as you are.",
+    leave: "Okay. I'll keep an eye on it.",
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -421,6 +475,8 @@ const CHECKIN_OPEN: Record<CharacterId, (f: string) => string> = {
   jonah: (f) => `Yo ${f}! Quick one — what's on your plate?`,
   rosemary: (f) => `${f}, quick check-in. What are you working on?`,
   klaus: (f) => `${f}, eine kurze Frage: what are you working on? I like to know where everyone stands.`,
+  bruno: (f) => `Evening ${f}. Quick word — what are you working on?`,
+  nadia: (f) => `Hey ${f}! Quick one — what's on your plate?`,
 };
 
 const CHECKIN_GREET: Record<CharacterId, string> = {
@@ -428,6 +484,8 @@ const CHECKIN_GREET: Record<CharacterId, string> = {
   jonah: 'Hey!',
   rosemary: 'Right.',
   klaus: 'Guten Tag.',
+  bruno: 'Evening.',
+  nadia: 'Hi!',
 };
 
 const CHECKIN_REACT: Record<CharacterId, string> = {
@@ -435,6 +493,8 @@ const CHECKIN_REACT: Record<CharacterId, string> = {
   jonah: 'Cool, cool.',
   rosemary: 'Good.',
   klaus: 'Sehr gut.',
+  bruno: 'Fair enough.',
+  nadia: 'Lovely.',
 };
 
 const SHARE_ACK: Record<CharacterId, (short: string) => string> = {
@@ -442,6 +502,8 @@ const SHARE_ACK: Record<CharacterId, (short: string) => string> = {
   jonah: (s) => `Oh nice, I didn't know that about "${s}". Thanks for the update.`,
   rosemary: (s) => `Noted. I didn't have that update on "${s}". Good to know.`,
   klaus: (s) => `Danke. I did not have "${s}" in my file. Now I do. Ordnung.`,
+  bruno: (s) => `Good to know. I didn't have "${s}" in the log. Now I do.`,
+  nadia: (s) => `Oh nice, I didn't know that about "${s}". Thanks!`,
 };
 
 const FAMILIAR_CLOSE: Record<CharacterId, string> = {
@@ -449,6 +511,8 @@ const FAMILIAR_CLOSE: Record<CharacterId, string> = {
   jonah: 'Good chat! I feel more informed already.',
   rosemary: 'Good. Keep me posted.',
   klaus: 'Sehr gut. Now we are both better informed. This is how an office should work.',
+  bruno: "Good chat. Now I know what you're up to.",
+  nadia: 'Good chat! I feel more informed already.',
 };
 
 const DEFAULT_CLOSE: Record<CharacterId, string> = {
@@ -456,6 +520,8 @@ const DEFAULT_CLOSE: Record<CharacterId, string> = {
   jonah: "Sweet. I'll shout if anything changes.",
   rosemary: "Thanks. That's helpful.",
   klaus: 'Gut. I will update my notes.',
+  bruno: 'Noted. Keep me in the loop.',
+  nadia: "Thanks. That's helpful.",
 };
 
 /* ------------------------------------------------------------------ */
@@ -471,15 +537,21 @@ function standupOwnLine(state: GameState, id: CharacterId): string {
     const next = active.actions[active.stepsDone] ?? '';
     if (id === 'maya') line = `Right. I'm on "${active.shortTitle}" — ${active.stepsDone} of ${active.steps} steps done. Next up: ${next}`;
     else if (id === 'jonah') line = `Okay, so: I'm on "${active.shortTitle}" — ${active.stepsDone} of ${active.steps} steps done. Next up: ${next}`;
-    else line = `Ordnung first: "${active.shortTitle}" is ${active.stepsDone} of ${active.steps} steps complete. Next step: ${next}`;
+    else if (id === 'klaus') line = `Ordnung first: "${active.shortTitle}" is ${active.stepsDone} of ${active.steps} steps complete. Next step: ${next}`;
+    else if (id === 'bruno') line = `Evening, all. I'm on "${active.shortTitle}" — ${active.stepsDone} of ${active.steps} steps done. Next up: ${next}`;
+    else line = `Hi, all. I'm on "${active.shortTitle}" — ${active.stepsDone} of ${active.steps} steps done. Next up: ${next}`;
   } else if (done) {
     if (id === 'maya') line = `Good news: "${done.shortTitle}" is done and off my plate. I'm free for the next ticket.`;
     else if (id === 'jonah') line = `Good news! "${done.shortTitle}" is off my plate. I'm free for the next thing.`;
-    else line = `Sehr gut. "${done.shortTitle}" is complete and off my plate. I am free for the next ticket.`;
+    else if (id === 'klaus') line = `Sehr gut. "${done.shortTitle}" is complete and off my plate. I am free for the next ticket.`;
+    else if (id === 'bruno') line = `Good news: "${done.shortTitle}" is done and off my list. I'm free for the next ticket.`;
+    else line = `Good news! "${done.shortTitle}" is off my list. I'm free for the next thing.`;
   } else {
     if (id === 'maya') line = `Right. My board is clear, so I'm ${CHARACTERS[id].deskStatus}.`;
     else if (id === 'jonah') line = `Okay, so: my board is clear. I'm ${CHARACTERS[id].deskStatus}.`;
-    else line = `Ordnung first: my board is clear. I am ${CHARACTERS[id].deskStatus}.`;
+    else if (id === 'klaus') line = `Ordnung first: my board is clear. I am ${CHARACTERS[id].deskStatus}.`;
+    else if (id === 'bruno') line = `Evening, all. My board is clear, so I'm ${CHARACTERS[id].deskStatus}.`;
+    else line = `Hi, all. My board is clear, so I'm ${CHARACTERS[id].deskStatus}.`;
   }
 
   const extra = state.tasks.find(
@@ -548,6 +620,8 @@ export function runStandup(state: GameState): void {
   addMessage(state, 'team', 'maya', 'standup', standupOwnLine(state, 'maya'));
   addMessage(state, 'team', 'jonah', 'standup', standupOwnLine(state, 'jonah'));
   addMessage(state, 'team', 'klaus', 'standup', standupOwnLine(state, 'klaus'));
+  addMessage(state, 'team', 'bruno', 'standup', standupOwnLine(state, 'bruno'));
+  addMessage(state, 'team', 'nadia', 'standup', standupOwnLine(state, 'nadia'));
   addMessage(state, 'team', 'rosemary', 'standup', summary);
   addMessage(state, 'team', 'system', 'system', bonus);
 }

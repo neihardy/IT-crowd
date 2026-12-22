@@ -1,6 +1,7 @@
 import { Brain, Coffee, Menu, MousePointer2, Ticket } from 'lucide-react';
 import { DeskStation } from './DeskStation';
 import { OfficeRoom } from './OfficeRoom';
+import { SiteManager } from './SiteManager';
 import { getActiveTask, getLastDoneTask, getMetrics, taskPercent } from '../game/core';
 import type { ChannelId, CharacterId, GameState } from '../game/types';
 
@@ -12,24 +13,26 @@ interface OfficeViewProps {
   onOpenHuddle: () => void;
 }
 
-const DESK_ORDER: CharacterId[] = ['rosemary', 'klaus', 'maya', 'jonah'];
+type DeskId = Extract<CharacterId, 'maya' | 'jonah' | 'rosemary' | 'klaus'>;
+
+const DESK_ORDER: DeskId[] = ['rosemary', 'klaus', 'maya', 'jonah'];
 
 /** Where each desk sits on the 1200 x 760 room scene. */
-const DESK_LAYOUT: Record<CharacterId, { left: string; top: string; width: string; zIndex: number }> = {
+const DESK_LAYOUT: Record<DeskId, { left: string; top: string; width: string; zIndex: number }> = {
   rosemary: { left: '36%', top: '41%', width: '24%', zIndex: 2 },
   klaus: { left: '61%', top: '39.5%', width: '24%', zIndex: 3 },
   maya: { left: '2.5%', top: '56%', width: '32.5%', zIndex: 4 },
   jonah: { left: '65.5%', top: '55.5%', width: '33%', zIndex: 5 },
 };
 
-const DESK_IDLE_LABEL: Record<CharacterId, string> = {
+const DESK_IDLE_LABEL: Record<DeskId, string> = {
   maya: 'Holding the help desk',
   jonah: 'Tinkering with a script',
   rosemary: 'Keeping the quarter on track',
   klaus: 'Auditing the stationery',
 };
 
-function deskStatus(state: GameState, id: CharacterId): string {
+function deskStatus(state: GameState, id: DeskId): string {
   const active = getActiveTask(state, id);
   if (active) return `On ${active.shortTitle} · ${taskPercent(active)}%`;
   const done = getLastDoneTask(state, id);
@@ -72,7 +75,10 @@ export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle }: O
 
       <div className="office-body">
         <div className="office-stage">
-          <OfficeRoom />
+          <div className="office-room">
+            <OfficeRoom />
+            <SiteManager />
+          </div>
           <div className="desk-layer">
             {DESK_ORDER.map((id) => (
               <DeskStation

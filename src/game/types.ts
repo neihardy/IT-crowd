@@ -1,4 +1,4 @@
-export type CharacterId = 'maya' | 'jonah' | 'rosemary' | 'klaus';
+export type CharacterId = 'maya' | 'jonah' | 'rosemary' | 'klaus' | 'bruno' | 'nadia';
 
 export type ChannelId = CharacterId | 'team';
 
