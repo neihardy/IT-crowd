@@ -153,6 +153,7 @@ export default function App() {
               setSidebarOpen(true);
             }}
             onOpenHuddle={() => handleOpenChannel('team')}
+            onOpenTeams={() => handleOpenChannel('teams')}
           />
         ) : (
           <>

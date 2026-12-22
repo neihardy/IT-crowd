@@ -89,7 +89,7 @@ export function runExchange(
   // Talking about a ticket can move it along when one of the two is a specialist.
   let helper: CharacterId | null = null;
   let workRes: WorkResult | null = null;
-  if (topic && !isTaskDone(topic)) {
+  if (topic && !isTaskDone(topic) && !state.game) {
     if (strongAt(target, topic.skill)) helper = target;
     else if (strongAt(initiator, topic.skill)) helper = initiator;
     if (helper) workRes = applyWorkStep(state, helper, topic, 1);

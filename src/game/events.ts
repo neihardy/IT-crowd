@@ -1,6 +1,6 @@
 import { CHARACTERS, CHARACTER_ORDER } from './data';
 import { addAwareness, addMessage, getTask, isTaskDone, updateWin } from './core';
-import type { CharacterId, ChannelId, GameState } from './types';
+import type { CharacterId, ChannelId, GameState, IssueKind, OfficeIssue } from './types';
 
 interface TeamPost {
   sender: CharacterId;
@@ -132,92 +132,313 @@ export const TEAMS_BANTER: Record<CharacterId, string[]> = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Electrical problems                                                */
+/* Random office issues: electrical, leaks, doors, deliveries, guests */
 /* ------------------------------------------------------------------ */
 
-const ELECTRICAL_ISSUES: { id: string; title: string; detail: string }[] = [
+interface IssueDef {
+  id: string;
+  kind: IssueKind;
+  title: string;
+  detail: string;
+  keywords: string[];
+}
+
+const ISSUES: IssueDef[] = [
+  // Electrical
   {
     id: 'lights',
+    kind: 'electrical',
     title: 'The lights on Floor 3 are flickering',
     detail: 'The ceiling panels are buzzing and going dark one by one above the desks.',
+    keywords: ['lights', 'lighting', 'flicker', 'flickering', 'bulb', 'lamp', 'electrics', 'electrical'],
   },
   {
     id: 'socket',
+    kind: 'electrical',
     title: 'The kitchen socket is sparking',
     detail: 'Someone plugged the kettle, the toaster and a desk fan into the same socket. Again.',
+    keywords: ['socket', 'spark', 'sparks', 'sparking', 'plug', 'kettle', 'electrics', 'electrical'],
   },
   {
     id: 'fuse',
+    kind: 'electrical',
     title: 'The fuse box just tripped',
     detail: 'Half the floor is dark and the coffee machine is making a sad noise.',
+    keywords: ['fuse', 'fuse box', 'power', 'blackout', 'breaker', 'electrics', 'electrical'],
   },
   {
     id: 'coffee',
+    kind: 'electrical',
     title: 'The coffee machine blew a fuse',
     detail: 'There was a pop, a puff of smoke and now nobody has coffee. This is an emergency.',
+    keywords: ['coffee', 'coffee machine', 'fuse', 'electrics', 'electrical'],
   },
   {
     id: 'monitors',
+    kind: 'electrical',
     title: 'The monitor bank is flickering and buzzing',
     detail: 'Jonah\'s screens are flashing like a disco and the tower is making a noise it should not make.',
+    keywords: ['monitor', 'monitors', 'screens', 'flicker', 'flickering', 'electrics', 'electrical'],
   },
   {
     id: 'power',
+    kind: 'electrical',
     title: 'A power cut hit the east side of the floor',
     detail: 'Two desks are dark, the printer is dead and the lift lobby emergency lights are on.',
+    keywords: ['power', 'power cut', 'lights', 'electricity', 'electrics', 'electrical'],
   },
   {
     id: 'cable',
+    kind: 'electrical',
     title: 'A scorched extension cable is smoking by the desks',
     detail: 'There is a burnt smell and a tangle of cables that Klaus has already labelled "not efficient".',
+    keywords: ['cable', 'extension cable', 'smoke', 'smoking', 'wire', 'wires', 'electrics', 'electrical'],
   },
   {
     id: 'emergency',
+    kind: 'electrical',
     title: 'The emergency lights came on for no reason',
     detail: 'The alarm panel is beeping and the whole floor is glowing green.',
+    keywords: ['emergency lights', 'alarm', 'alarm panel', 'lights', 'electrics', 'electrical'],
+  },
+
+  // Leaks
+  {
+    id: 'ceiling-leak',
+    kind: 'leak',
+    title: 'Water is leaking through the ceiling',
+    detail: 'A steady drip is coming through the ceiling tiles above the desks. There is already a bucket.',
+    keywords: ['leak', 'leaking', 'drip', 'dripping', 'water', 'ceiling', 'pipe', 'bucket'],
+  },
+  {
+    id: 'sink-leak',
+    kind: 'leak',
+    title: 'A pipe burst under the kitchen sink',
+    detail: 'Water is spreading across the kitchen floor and the tea towels are losing.',
+    keywords: ['leak', 'leaking', 'pipe', 'water', 'flood', 'flooding', 'sink', 'burst'],
+  },
+  {
+    id: 'cooler-leak',
+    kind: 'leak',
+    title: 'The water cooler is leaking and flooding the carpet',
+    detail: 'There is a small lake around the water cooler and a very worried rug.',
+    keywords: ['leak', 'leaking', 'water cooler', 'water', 'flood', 'flooding', 'carpet'],
+  },
+  {
+    id: 'radiator-leak',
+    kind: 'leak',
+    title: 'The radiator is leaking down the wall',
+    detail: 'Water is running down the paintwork and pooling behind Klaus\'s filing cabinet.',
+    keywords: ['leak', 'leaking', 'radiator', 'water', 'wall', 'pipe'],
+  },
+  {
+    id: 'dishwasher-leak',
+    kind: 'leak',
+    title: 'The dishwasher is flooding the kitchen',
+    detail: 'Soapy water is creeping towards the biscuit cupboard. This is now everyone\'s problem.',
+    keywords: ['leak', 'leaking', 'dishwasher', 'flood', 'flooding', 'water', 'kitchen'],
+  },
+
+  // Broken doors
+  {
+    id: 'front-door',
+    kind: 'door',
+    title: 'The front door is stuck shut',
+    detail: 'Nobody can get in or out. Nadia is waving at people through the glass.',
+    keywords: ['door', 'front door', 'stuck', 'lock', 'locked'],
+  },
+  {
+    id: 'badge-reader',
+    kind: 'door',
+    title: 'The badge reader on the lift lobby door is dead',
+    detail: 'The little light is off and the door will not open for anyone\'s badge.',
+    keywords: ['door', 'badge', 'badge reader', 'reader', 'lock', 'lift lobby'],
+  },
+  {
+    id: 'server-door',
+    kind: 'door',
+    title: 'The server room door will not lock',
+    detail: 'It swings open at the slightest breeze. Bruno is standing in front of it looking serious.',
+    keywords: ['door', 'lock', 'server room', 'server', 'broken door'],
+  },
+  {
+    id: 'auto-door',
+    kind: 'door',
+    title: 'The automatic door keeps opening and closing on its own',
+    detail: 'It is letting a cold draught in every four seconds and nobody can concentrate.',
+    keywords: ['door', 'automatic door', 'sensor', 'draft', 'draught'],
+  },
+  {
+    id: 'back-door',
+    kind: 'door',
+    title: 'The back door has jammed open and the wind is howling in',
+    detail: 'Loose papers are flying across the floor and the bin bags are making a break for it.',
+    keywords: ['door', 'back door', 'wind', 'jam', 'jammed'],
+  },
+
+  // Lost deliveries
+  {
+    id: 'signed-delivery',
+    kind: 'delivery',
+    title: 'A signed-for delivery has gone missing',
+    detail: 'The tracking says it was signed for on Floor 3. Nobody on Floor 3 has seen it.',
+    keywords: ['delivery', 'deliveries', 'parcel', 'package', 'missing', 'courier', 'lost'],
+  },
+  {
+    id: 'lobby-boxes',
+    kind: 'delivery',
+    title: 'The courier left twelve boxes in the lift lobby',
+    detail: 'They are stacked by the lifts with no labels, no note and no courier in sight.',
+    keywords: ['delivery', 'courier', 'boxes', 'parcel', 'package', 'lift lobby'],
+  },
+  {
+    id: 'wrong-floor',
+    kind: 'delivery',
+    title: 'A parcel for Finance was delivered to Floor 2',
+    detail: 'Finance is calling every ten minutes. The parcel is apparently two floors below us, guarded by a printer.',
+    keywords: ['parcel', 'delivery', 'package', 'finance', 'wrong floor'],
+  },
+  {
+    id: 'laptop-delivery',
+    kind: 'delivery',
+    title: 'The new laptop delivery never arrived',
+    detail: 'Three laptops were due this morning. The courier says they were delivered. Somebody is lying.',
+    keywords: ['delivery', 'laptops', 'laptop', 'order', 'courier', 'boxes'],
+  },
+  {
+    id: 'rain-crate',
+    kind: 'delivery',
+    title: 'A crate of monitors is sitting outside in the rain',
+    detail: 'It is beside the loading bay, getting wet, and the delivery note is turning to mush.',
+    keywords: ['delivery', 'crate', 'monitors', 'boxes', 'loading bay', 'parcel'],
+  },
+
+  // Surprise visitors
+  {
+    id: 'tour',
+    kind: 'visitor',
+    title: 'A surprise tour of visitors is waiting in reception',
+    detail: 'Eight people in matching lanyards want to see the office. They have already taken a biscuit each.',
+    keywords: ['visitor', 'visitors', 'tour', 'reception', 'guests', 'guest'],
+  },
+  {
+    id: 'reporter',
+    kind: 'visitor',
+    title: 'A reporter is in the lobby asking about the printer',
+    detail: 'They have a notepad and a camera. They keep saying "so it jams every day?"',
+    keywords: ['visitor', 'reporter', 'journalist', 'press', 'lobby', 'printer'],
+  },
+  {
+    id: 'interview',
+    kind: 'visitor',
+    title: 'A job candidate has arrived an hour early for their interview',
+    detail: 'They are sitting in reception, very nervous, and nobody knows which manager booked them.',
+    keywords: ['visitor', 'candidate', 'interview', 'reception', 'guest'],
+  },
+  {
+    id: 'inspector',
+    kind: 'visitor',
+    title: 'A fire inspector has turned up for a surprise check',
+    detail: 'They are checking every door, cable and fire extinguisher on the floor. Start smiling.',
+    keywords: ['visitor', 'inspector', 'inspection', 'fire', 'check', 'lobby'],
+  },
+  {
+    id: 'llama',
+    kind: 'visitor',
+    title: 'Someone has brought a llama to work and it is waiting in the lobby',
+    detail: 'It is wearing a visitor badge. Nobody knows who signed it in. It is eating a plant.',
+    keywords: ['visitor', 'llama', 'guest', 'lobby', 'animal'],
   },
 ];
 
-const ELECTRICAL_REACTIONS: TeamPost[] = [
-  { sender: 'jonah', text: 'Uh. Is the ceiling supposed to be doing that? It is doing a thing.' },
-  { sender: 'maya', text: 'Nobody touch anything. Especially not the fuse box.' },
-  { sender: 'klaus', text: 'Nein, nein, nein. That is not in the maintenance plan.' },
-  { sender: 'nadia', text: 'I am switching off the kettle. The kettle is not to be trusted.' },
-  { sender: 'bruno', text: 'I have checked the plug. The plug is warm. This is bad.' },
-  { sender: 'rosemary', text: 'Right. Everyone away from the wall. Maya, get on it, please.' },
+const REACTIONS_BY_KIND: Record<IssueKind, TeamPost[]> = {
+  electrical: [
+    { sender: 'jonah', text: 'Uh. Is the ceiling supposed to be doing that? It is doing a thing.' },
+    { sender: 'maya', text: 'Nobody touch anything. Especially not the fuse box.' },
+    { sender: 'klaus', text: 'Nein, nein, nein. That is not in the maintenance plan.' },
+    { sender: 'nadia', text: 'I am switching off the kettle. The kettle is not to be trusted.' },
+    { sender: 'bruno', text: 'I have checked the plug. The plug is warm. This is bad.' },
+    { sender: 'rosemary', text: 'Right. Everyone away from the wall. Maya, get on it, please.' },
+  ],
+  leak: [
+    { sender: 'jonah', text: 'The ceiling is dripping on my keyboard. It is NOT a feature.' },
+    { sender: 'maya', text: 'Grab towels and call Facilities. And somebody move the server rack!' },
+    { sender: 'klaus', text: 'Water belongs in pipes. This is not ordentlich.' },
+    { sender: 'nadia', text: 'I have put a sign on it. The sign is getting wet.' },
+    { sender: 'bruno', text: 'I have cordoned off the wet floor. Nobody crosses the tape.' },
+    { sender: 'rosemary', text: 'A leak? Right. Fix it before it reaches the electrics.' },
+  ],
+  door: [
+    { sender: 'bruno', text: 'The door is stuck. I have tried the handle, the shoulder and the look.' },
+    { sender: 'nadia', text: 'I am signing people through the window. It is not ideal.' },
+    { sender: 'rosemary', text: 'If that door stays broken, nobody can get to the quarter review. Fix it.' },
+    { sender: 'klaus', text: 'A door that does not lock is not a door. It is a suggestion.' },
+    { sender: 'jonah', text: 'I have kicked it. That usually works. It did not work.' },
+    { sender: 'maya', text: 'Has anyone tried the door? Yes? Right. Then somebody call Facilities.' },
+  ],
+  delivery: [
+    { sender: 'nadia', text: 'A courier left twelve boxes in the lift lobby and ran. They are not labelled.' },
+    { sender: 'rosemary', text: 'Somewhere on this floor is a delivery with our name on it. Find it.' },
+    { sender: 'bruno', text: 'I saw a van. I did not see a delivery. I have questions.' },
+    { sender: 'jonah', text: 'If the missing boxes are snacks, I am not saying I hid them. But I might have.' },
+    { sender: 'maya', text: 'We cannot image laptops we do not have. Find the delivery.' },
+    { sender: 'klaus', text: 'A delivery without a label is just a box of chaos.' },
+  ],
+  visitor: [
+    { sender: 'nadia', text: 'There is a visitor in reception asking for the manager. They have been waiting a while.' },
+    { sender: 'rosemary', text: 'A surprise visitor? Right. Somebody give them a badge and a coffee.' },
+    { sender: 'bruno', text: 'I have a visitor in the lobby. They say they are expected. Nobody expects them.' },
+    { sender: 'klaus', text: 'An unplanned visitor is an unplanned meeting. This is a serious inefficiency.' },
+    { sender: 'jonah', text: 'Is this the llama? Tell the llama I am a big fan.' },
+    { sender: 'maya', text: 'Somebody look after the visitor before they start fixing things themselves.' },
+  ],
+};
+
+const ISSUE_REMINDERS: string[] = [
+  'Is anyone going to sort this, or are we all just going to stare at it?',
+  'Reminder: this problem is still not fixed. Somebody say something in a chat before it gets worse.',
+  'It is still happening. I am not saying it is a disaster. I am saying it is trying.',
 ];
 
-const ELECTRICAL_REMINDERS: string[] = [
-  'Is anyone going to fix this, or are we all just going to stare at it?',
-  'Reminder: the electrics are still broken. Somebody type "fix the electrics" before the whole floor goes dark.',
-  'The smell is getting worse. I am not saying it is a fire. I am saying it is trying.',
-];
+const ISSUE_FIX_LINES: Record<IssueKind, string[]> = {
+  electrical: [
+    'Fuse box reset, cables checked, and the socket is safe again. Power is back on.',
+    'Found the bad fuse and replaced it. The lights are back on. Nobody touch the kettle socket.',
+    'Isolated the faulty cable, reset the breaker and logged it. All working again.',
+    'Sorted the electrics, labelled the socket "DO NOT" and reset everything. Alles in Ordnung.',
+  ],
+  leak: [
+    'Leak stopped, pipe tightened and the floor mopped. The bucket is back in the cupboard.',
+    'Found the leak, shut off the water and called Facilities. The carpet is drying.',
+    'Pipe wrapped, water off and a wet-floor sign up. No more drips.',
+    'Leak fixed, ceiling tile replaced and the electronics are dry. Phew.',
+  ],
+  door: [
+    'Door fixed, lock checked and badge reader rebooted. It opens and closes properly now.',
+    'Unjammed the door, oiled the hinge and tested the lock twice. All good.',
+    'Got the door working again. Badge in, door opens. Very advanced.',
+    'Door repaired, sensor reset and a sign taken down. It behaves now.',
+  ],
+  delivery: [
+    'Found the delivery, signed for it and moved the boxes to the right floor.',
+    'Tracked down the missing parcel in the lift lobby and brought it up. It is on the desk.',
+    'Delivery found, counted and labelled. Nothing is missing. The courier has been told.',
+    'Sorted the boxes, signed the sheet and delivered everything to the right desks.',
+  ],
+  visitor: [
+    'Visitor signed in, badge issued and escorted to the right room. Crisis over.',
+    'Got the visitor a coffee and found who they were here to see. They are happy now.',
+    'Sorted the visitor out and gave them a badge. They are on their way.',
+    'Visitor checked in and looked after. I even found them a chair that is not on fire.',
+  ],
+};
 
-const ELECTRICAL_FIX: Record<CharacterId, string[]> = {
-  maya: [
-    'Fuse box reset, cables checked, kettle banned from that socket. The lights are back on. You are welcome.',
-    'Found the bad fuse and replaced it. Also explained to the team that a kettle is not a space heater. All fixed.',
-  ],
-  jonah: [
-    'Flipped the breaker, unplugged the toaster, and the screens are back! I am basically an electrician now.',
-    'Reset the fuse box and gave the extension cable a stern talking-to. It is all working again.',
-  ],
-  rosemary: [
-    'Fuse reset and facilities called. The power is back and the floor is safe. Let us keep it that way.',
-    'I have sorted the electrics. If anyone plugs three appliances into one socket again, there will be a meeting.',
-  ],
-  klaus: [
-    'Fuse replaced, cable replaced, socket labelled "DO NOT". Ordnung. The electricity is efficient again.',
-    'The breaker is reset and the kettle has been formally warned. Alles in Ordnung.',
-  ],
-  bruno: [
-    'I have isolated the faulty socket and reset the breaker. Area secure, power on. I logged it.',
-    'Found the smoking cable, unplugged it and reset the fuse box. I will escort the next kettle myself.',
-  ],
-  nadia: [
-    'I unplugged everything, reset the fuse and put the kettle on a timeout. All fixed!',
-    'The socket is safe and the power is back. The biscuits survived. It is a good day.',
-  ],
+export const ISSUE_META: Record<IssueKind, { label: string; hint: string; emoji: string }> = {
+  electrical: { label: 'Electrical problem', hint: 'fix the electrics', emoji: '⚡' },
+  leak: { label: 'Leak', hint: 'fix the leak', emoji: '💧' },
+  door: { label: 'Broken door', hint: 'fix the door', emoji: '🚪' },
+  delivery: { label: 'Lost delivery', hint: 'find the delivery', emoji: '📦' },
+  visitor: { label: 'Surprise visitor', hint: 'help the visitor', emoji: '👋' },
 };
 
 /* ------------------------------------------------------------------ */
@@ -307,24 +528,22 @@ export function teamsReply(speaker: CharacterId, seed: number): string {
   return lines[Math.abs(seed) % lines.length];
 }
 
-export function electricalFixLine(speaker: CharacterId): string {
-  return ELECTRICAL_FIX[speaker][Math.floor(Math.random() * ELECTRICAL_FIX[speaker].length)];
-}
-
-/** Fix the active electrical problem. Returns true when there was one to fix. */
-export function resolveElectrical(
+/** Fix the active office issue. Returns true when there was one to fix. */
+export function resolveIncident(
   state: GameState,
   responder: CharacterId,
   channel: ChannelId,
   auto = false,
 ): boolean {
   if (!state.incident) return false;
-  const title = state.incident.title;
+  const issue: OfficeIssue = state.incident;
   state.incident = null;
-  addMessage(state, channel, 'system', 'system', `⚡ Electrical problem fixed: ${title}.`);
+  const meta = ISSUE_META[issue.kind];
+  addMessage(state, channel, 'system', 'system', `${meta.emoji} ${meta.label} fixed: ${issue.title}.`);
+  const lines = ISSUE_FIX_LINES[issue.kind];
   const line = auto
-    ? 'Facilities finally turned up and reset everything. The power is back. Please stop plugging kettles into extension leads.'
-    : electricalFixLine(responder);
+    ? `Facilities finally turned up and sorted it: ${issue.title.toLowerCase()}.`
+    : lines[Math.floor(Math.random() * lines.length)];
   addMessage(state, channel, responder, 'chat', line);
   addAwareness(state, responder, auto ? 0 : 4);
   return true;
@@ -349,6 +568,7 @@ function startGame(state: GameState, now: number, random: () => number): void {
   }
   const players = pool.slice(0, 3 + Math.floor(random() * 3));
   state.game = { id: def.id, title: def.title, players, startedAt: now };
+  state.gameReminded = [];
   const names = players.map(firstName);
   const nameList = names.length <= 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   addMessage(state, 'teams', 'system', 'system', `🎮 Game on: ${def.title}. ${nameList} are running around the floor.`);
@@ -378,12 +598,13 @@ function endGame(state: GameState, random: () => number): void {
   addMessage(state, 'teams', winner, 'chat', def.end(firstName(winner)));
   addMessage(state, 'teams', 'system', 'system', `🎮 Game over: ${game.title}. Back to the desks. Some of them.`);
   state.game = null;
+  state.gameReminded = [];
 }
 
-function startElectrical(state: GameState, now: number, random: () => number): void {
-  const issue = pick(ELECTRICAL_ISSUES, random);
-  state.incident = { ...issue, since: now };
-  const reactors = [...ELECTRICAL_REACTIONS];
+function startIssue(state: GameState, now: number, random: () => number): void {
+  const issue = pick(ISSUES, random);
+  state.incident = { ...issue, keywords: [...issue.keywords], since: now };
+  const reactors = [...REACTIONS_BY_KIND[issue.kind]];
   for (let i = reactors.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [reactors[i], reactors[j]] = [reactors[j], reactors[i]];
@@ -391,12 +612,13 @@ function startElectrical(state: GameState, now: number, random: () => number): v
   for (const reaction of reactors.slice(0, 2)) {
     addMessage(state, 'teams', reaction.sender, 'chat', reaction.text);
   }
+  const meta = ISSUE_META[issue.kind];
   addMessage(
     state,
     'teams',
     'system',
     'system',
-    `⚡ Electrical problem: ${issue.title}. ${issue.detail} Type "fix the electrics" in any chat to get it fixed.`,
+    `${meta.emoji} ${meta.label}: ${issue.title}. ${issue.detail} Type "${meta.hint}" in any chat to get it sorted.`,
   );
 }
 
@@ -420,18 +642,19 @@ function closeWithWrongInfo(state: GameState, random: () => number): boolean {
 
 /**
  * Advance the random office activity by one tick.
- * Can post Teams chatter, start or end a game, create an electrical problem,
- * or flag a closed ticket as closed with the wrong information.
+ * Can post Teams chatter, start or end a game, create an office issue
+ * (electrical, leak, door, delivery or visitor), or flag a closed ticket
+ * as closed with the wrong information.
  */
 export function tickOffice(
   prev: GameState,
   now: number = Date.now(),
   random: () => number = Math.random,
 ): GameState {
-  // A long-running electrical problem gets sorted by Facilities.
+  // A long-running office issue gets sorted by Facilities.
   if (prev.incident && now - prev.incident.since > 95000) {
     const state = structuredClone(prev);
-    resolveElectrical(state, 'maya', 'teams', true);
+    resolveIncident(state, 'maya', 'teams', true);
     return state;
   }
 
@@ -465,10 +688,10 @@ export function tickOffice(
   if (roll < 0.7) {
     const state = structuredClone(prev);
     if (!state.incident) {
-      startElectrical(state, now, random);
+      startIssue(state, now, random);
     } else {
       const speaker = pick(CHARACTER_ORDER, random);
-      addMessage(state, 'teams', speaker, 'chat', pick(ELECTRICAL_REMINDERS, random));
+      addMessage(state, 'teams', speaker, 'chat', pick(ISSUE_REMINDERS, random));
     }
     return state;
   }

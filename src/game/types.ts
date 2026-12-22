@@ -51,10 +51,15 @@ export interface TaskState extends TaskDef {
   wrongInfo?: boolean;
 }
 
-export interface ElectricalIssue {
+export type IssueKind = 'electrical' | 'leak' | 'door' | 'delivery' | 'visitor';
+
+export interface OfficeIssue {
   id: string;
+  kind: IssueKind;
   title: string;
   detail: string;
+  /** Words the player can say to get this issue fixed. */
+  keywords: string[];
   since: number;
 }
 
@@ -97,8 +102,10 @@ export interface GameState {
   team: Record<CharacterId, CharacterState>;
   pairCounts: Record<string, number>;
   standupCount: number;
-  incident: ElectricalIssue | null;
+  incident: OfficeIssue | null;
   game: OfficeGame | null;
+  /** Players who have been reminded to get back to work during the current game. */
+  gameReminded: CharacterId[];
   nextId: number;
   won: boolean;
   justWon: boolean;

@@ -20,7 +20,7 @@ import type {
   TaskState,
 } from './types';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 6;
 
 export const CHANNEL_ORDER: ChannelId[] = ['team', 'teams', 'maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
 
@@ -172,6 +172,7 @@ export function newState(): GameState {
     standupCount: 0,
     incident: null,
     game: null,
+    gameReminded: [],
     nextId,
     won: false,
     justWon: false,
