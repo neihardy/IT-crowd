@@ -79,8 +79,59 @@ function alreadyDoneLine(speaker: CharacterId, task: TaskState): string {
   }
 }
 
+const GAME_REFUSALS: Record<CharacterId, string[]> = {
+  maya: [
+    "Not now — I'm in the middle of the game! Remind me again in a minute and I'll get back to it.",
+    "I'm playing! The ticket can wait one round. Give me a nudge and I'll pick it up.",
+  ],
+  jonah: [
+    "Can't talk, I'm about to win! Remind me after this round and I'll do the ticket. Promise.",
+    "One second! The game is at a critical point. Tell me again in a moment.",
+  ],
+  rosemary: [
+    "I am in the middle of a game. I will get to the ticket after this round — remind me then.",
+    "Not right now. Even managers get a game break. Give me a reminder in a minute.",
+  ],
+  klaus: [
+    "Nein. I am playing, and I play to win. Remind me when the round is over and the ticket will be handled correctly.",
+    "This round is not finished. Ordnung first. Remind me again shortly.",
+  ],
+  bruno: [
+    "Hold on, I'm in the game. Remind me again in a minute and I'll get straight to it.",
+    "I'm on the floor playing. The ticket will keep. Give me a nudge shortly.",
+  ],
+  nadia: [
+    "I'm playing! Remind me after this round and I'll get it sorted. I promise.",
+    "Not while I'm winning! Ask me again in a moment.",
+  ],
+};
+
+const GAME_RETURN: Record<CharacterId, string[]> = {
+  maya: ['Right, back to work before Rosemary sees.', 'Fine, fine. One more won round, and back to it.'],
+  jonah: ['Okay, okay, I heard you. Back to work!', 'Ugh, fine. The game can wait.'],
+  rosemary: ['All right. Game over for me. Back to the quarter.', 'Very well. I am back at my desk.'],
+  klaus: ['Gut. I have been reminded. Back to work, in the correct order.', 'Jawohl. The game is paused. The ticket comes first.'],
+  bruno: ['All right, I heard the reminder. Back to it.', 'Right. Leaving the game. On it.'],
+  nadia: ['Okay, okay! Back to work, I heard you.', 'Reminder received. I am on it.'],
+};
+
 export function runWork(state: GameState, speaker: CharacterId, taskIds: string[]): void {
-  const rows = taskIds.map((id) => ({ id, res: applyWorkStep(state, speaker, getTask(state, id)) }));
+  const game = state.game;
+  const playing = !!game?.players.includes(speaker);
+  const reminded = state.gameReminded.includes(speaker);
+
+  // A player who is in a game will not work until they are reminded.
+  if (game && playing && !reminded) {
+    state.gameReminded.push(speaker);
+    reply(state, speaker, pick(GAME_REFUSALS[speaker], state.nextId + taskIds.length));
+    return;
+  }
+
+  // While a game is running, every ticket moves at most one step per request.
+  const rows = taskIds.map((id) => ({
+    id,
+    res: applyWorkStep(state, speaker, getTask(state, id), game ? 1 : undefined),
+  }));
   const real = rows.filter((row) => !row.res.alreadyDone);
   const completed = rows.filter((row) => row.res.justCompleted).map((row) => getTask(state, row.id));
 
@@ -101,7 +152,11 @@ export function runWork(state: GameState, speaker: CharacterId, taskIds: string[
   if (real.length === 0) {
     text = bodies.join('\n\n');
   } else {
-    const opening = pick(WORK_OPENINGS[speaker], state.nextId + taskIds.length);
+    const baseOpening = pick(WORK_OPENINGS[speaker], state.nextId + taskIds.length);
+    const opening =
+      game && playing && reminded
+        ? `${pick(GAME_RETURN[speaker], state.nextId + taskIds.length)} ${baseOpening}`
+        : baseOpening;
     text = rows.length === 1 ? `${opening} ${bodies[0]}` : `${opening}\n\n${bodies.join('\n\n')}`;
   }
 

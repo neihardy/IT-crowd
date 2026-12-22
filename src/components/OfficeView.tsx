@@ -1,4 +1,4 @@
-import { Brain, Coffee, Menu, MousePointer2, Ticket } from 'lucide-react';
+import { Brain, Coffee, Menu, MessagesSquare, MousePointer2, Ticket } from 'lucide-react';
 import { DeskStation } from './DeskStation';
 import { OfficeActivity } from './OfficeActivity';
 import { OfficeRoom } from './OfficeRoom';
@@ -12,6 +12,7 @@ interface OfficeViewProps {
   onOpenDesk: (id: CharacterId) => void;
   onOpenSidebar: () => void;
   onOpenHuddle: () => void;
+  onOpenTeams: () => void;
 }
 
 type DeskId = Extract<CharacterId, 'maya' | 'jonah' | 'rosemary' | 'klaus'>;
@@ -41,7 +42,7 @@ function deskStatus(state: GameState, id: DeskId): string {
   return DESK_IDLE_LABEL[id];
 }
 
-export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle }: OfficeViewProps) {
+export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle, onOpenTeams }: OfficeViewProps) {
   const metrics = getMetrics(state);
 
   return (
@@ -70,6 +71,16 @@ export function OfficeView({ state, onOpenDesk, onOpenSidebar, onOpenHuddle }: O
           <button type="button" className="office-huddle-btn" onClick={onOpenHuddle}>
             <Coffee size={15} />
             <span>Open Huddle</span>
+          </button>
+          <button
+            type="button"
+            className="office-huddle-btn office-teams-btn"
+            onClick={onOpenTeams}
+            aria-label="Open Teams Chat"
+            title="Open Teams Chat"
+          >
+            <MessagesSquare size={15} />
+            <span>Teams Chat</span>
           </button>
         </div>
       </header>

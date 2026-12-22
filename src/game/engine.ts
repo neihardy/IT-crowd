@@ -12,10 +12,10 @@ import {
   strongAt,
   updateWin,
 } from './core';
-import { resolveElectrical, teamsReply } from './events';
+import { resolveIncident, teamsReply } from './events';
 import { replyOwnFocus, replyPerson, runSmallTalk, runStatus, runWho, runWork } from './replies';
 import { runExchange, runStandup } from './talk';
-import type { ChannelId, CharacterId, GameState, Suggestion } from './types';
+import type { ChannelId, CharacterId, GameState, OfficeIssue, Suggestion } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Language cues                                                      */
@@ -45,7 +45,9 @@ const HAVE_PERSON_RE = /\bhave\s+(the security guard|security guard|the night gu
 
 const ACTION_RE = /\b(fix|repair|do|handle|work on|finish|sort out|sort|take|start|continue|keep going|complete|resolve|deal with|clear|knock out|wrap up|push|own|help|check|inspect|image|run|execute|look at|look into|expedite|move|drive|tackle|attack|finish up|solve|reopen|re-open|recheck|re-check|redo|re-do|verify|re-verify)\b/;
 
-const ELECTRICAL_RE = /\b(fuse|fuse box|electrics?|electrical|power|lights?|lighting|sockets?|plugs?|outlets?|sparks?|sparking|blackout|short circuit|tripped|breaker|electrician|extension cable)\b/;
+function mentionsIncident(issue: OfficeIssue, norm: string): boolean {
+  return issue.keywords.some((word) => containsPhrase(norm, word));
+}
 const GET_DONE_RE = /\bget\b.*\bdone\b/;
 
 const DONE_QUESTION_RE = /\b(did|have|has|is|are|was|were)\b.*\b(done|fixed|finished|sorted|resolved|completed|cleared|closed|working)\b|\b(done|finished|fixed|sorted|resolved|completed|cleared|closed)\s+yet\b/;
@@ -111,9 +113,9 @@ function respondDirect(state: GameState, speaker: CharacterId, rawText: string):
     return;
   }
 
-  // 1b. Fix an electrical problem when one is active.
-  if (state.incident && taskIds.length === 0 && ELECTRICAL_RE.test(norm)) {
-    resolveElectrical(state, speaker, speaker);
+  // 1b. Fix an active office issue (leak, door, delivery, visitor, electrics).
+  if (state.incident && taskIds.length === 0 && mentionsIncident(state.incident, norm)) {
+    resolveIncident(state, speaker, speaker);
     return;
   }
 
@@ -213,8 +215,8 @@ function respondInTeam(state: GameState, rawText: string): void {
 function respondInTeams(state: GameState, rawText: string): void {
   const norm = normalize(rawText);
 
-  if (state.incident && ELECTRICAL_RE.test(norm)) {
-    resolveElectrical(state, 'maya', 'teams');
+  if (state.incident && mentionsIncident(state.incident, norm)) {
+    resolveIncident(state, 'maya', 'teams');
     return;
   }
 
@@ -293,7 +295,8 @@ export function getSuggestions(state: GameState, channel: ChannelId): Suggestion
     .sort((a, b) => rank(a) - rank(b) || Number(b.priority === 'High') - Number(a.priority === 'High'))[0];
 
   if (suited) {
-    const verb = suited.wrongInfo ? 'Re-check' : suited.status === 'open' ? 'Take' : 'Finish';
+    const distracted = !!state.game?.players.includes(speaker) && !state.gameReminded.includes(speaker);
+    const verb = distracted ? 'Remind' : suited.wrongInfo ? 'Re-check' : suited.status === 'open' ? 'Take' : 'Finish';
     out.push({
       label: `${verb} ${suited.shortTitle}`,
       text: suited.command,
