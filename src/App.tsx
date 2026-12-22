@@ -4,26 +4,33 @@ import { OfficeView } from './components/OfficeView';
 import { PulsePanel } from './components/PulsePanel';
 import { Sidebar } from './components/Sidebar';
 import { WinModal } from './components/WinModal';
-import { ackWin, newState, openChannel, postUserMessage } from './game/core';
+import { ackWin, newState, openChannel, postUserMessage, syncRoster } from './game/core';
 import { callStandup, getSuggestions, respondToMessage } from './game/engine';
 import { tickOffice } from './game/events';
+import { CHARACTERS } from './game/data';
+import { applyLlmReplies, isLlmReady, requestLlmReplies } from './game/llm';
 import { loadState, saveState } from './game/storage';
 import type { ChannelId, GameState } from './game/types';
 
 type View = 'office' | 'chat';
 
 export default function App() {
-  const [state, setState] = useState<GameState>(() => loadState());
+  const [state, setState] = useState<GameState>(() => syncRoster(loadState()));
   const [view, setView] = useState<View>('office');
   const [typing, setTyping] = useState<ChannelId | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pulseOpen, setPulseOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
   const typingRef = useRef<ChannelId | null>(null);
+  const stateRef = useRef(state);
 
   useEffect(() => {
     typingRef.current = typing;
   }, [typing]);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Random office life: Teams chatter, games, electrical problems and bad ticket closes.
   useEffect(() => {
@@ -77,6 +84,68 @@ export default function App() {
     }
   }
 
+  async function runReply(channel: ChannelId, text: string) {
+    if (channel === 'team' || !isLlmReady()) {
+      setState((prev) => respondToMessage(prev, channel, text));
+      setTyping(null);
+      return;
+    }
+
+    const prev = stateRef.current;
+    const local = respondToMessage(prev, channel, text);
+    const beforeIds = new Set(prev.chats[channel].map((message) => message.id));
+    const added = local.chats[channel].filter((message) => !beforeIds.has(message.id));
+    // Stand-ups, exchanges and system notes stay local; only chat replies go to the LLM.
+    const blocked = added.some((message) => message.kind === 'exchange' || message.kind === 'system' || message.kind === 'standup');
+    const chatAdded = added.filter(
+      (message) => message.kind === 'chat' && message.sender !== 'user' && message.sender !== 'system',
+    );
+    if (blocked || chatAdded.length === 0) {
+      setState(local);
+      setTyping(null);
+      return;
+    }
+
+    const addedIds = added.map((message) => message.id);
+    const addedSet = new Set(addedIds);
+    const transcript = local.chats[channel]
+      .filter((message) => !addedSet.has(message.id) && message.kind !== 'exchange')
+      .slice(-24)
+      .map((message) => ({
+        speaker:
+          message.sender === 'user'
+            ? 'You'
+            : message.sender === 'system'
+              ? 'System'
+              : CHARACTERS[message.sender]?.name ?? String(message.sender),
+        text: message.text.slice(0, 800),
+      }));
+    const note = chatAdded
+      .map((message) => `${CHARACTERS[message.sender]?.name ?? message.sender}: ${message.text}`)
+      .join('\n')
+      .slice(0, 1500);
+    const lastSpeaker = chatAdded[chatAdded.length - 1]?.sender;
+    const lead = channel === 'teams' ? lastSpeaker ?? 'maya' : channel;
+
+    // Apply game effects now, but hold the local chat text: the LLM writes it instead.
+    setState(applyLlmReplies(local, channel, addedIds, []));
+    const replies = await requestLlmReplies({ channel, lead, transcript, note });
+    setTyping(null);
+    if (replies) {
+      setState((current) => applyLlmReplies(current, channel, [], replies));
+    } else {
+      // LLM failed: fall back to the local replies.
+      setState((current) =>
+        applyLlmReplies(
+          current,
+          channel,
+          [],
+          chatAdded.map((message) => ({ characterId: String(message.sender), text: message.text })),
+        ),
+      );
+    }
+  }
+
   function send(channel: ChannelId, text: string) {
     if (typing) return;
     setSidebarOpen(false);
@@ -86,8 +155,7 @@ export default function App() {
     const delay = channel === 'team' || channel === 'teams' ? 850 : Math.min(1150, 620 + text.length * 5);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      setState((prev) => respondToMessage(prev, channel, text));
-      setTyping(null);
+      void runReply(channel, text);
     }, delay);
   }
 

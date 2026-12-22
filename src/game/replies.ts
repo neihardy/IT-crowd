@@ -16,7 +16,7 @@ import {
   strongOwners,
   taskPercent,
 } from './core';
-import type { CharacterId, GameState, TaskState } from './types';
+import type { ChannelId, CharacterId, GameState, TaskState } from './types';
 
 function pick<T>(items: T[], seed: number): T {
   return items[Math.abs(seed) % items.length];
@@ -77,6 +77,7 @@ function alreadyDoneLine(speaker: CharacterId, task: TaskState): string {
     case 'nadia':
       return mine ? 'I already closed that one. Signed, sealed, off the board.' : `That one's already closed${owner ? ` — ${owner} handled it` : ''}. I checked.`;
   }
+  return mine ? "I already closed that one. It's off the board." : `That one's already closed${owner ? ` — ${owner} got there first` : ''}.`;
 }
 
 const GAME_REFUSALS: Record<CharacterId, string[]> = {
@@ -115,7 +116,7 @@ const GAME_RETURN: Record<CharacterId, string[]> = {
   nadia: ['Okay, okay! Back to work, I heard you.', 'Reminder received. I am on it.'],
 };
 
-export function runWork(state: GameState, speaker: CharacterId, taskIds: string[]): void {
+export function runWork(state: GameState, speaker: CharacterId, taskIds: string[], channel: ChannelId = speaker): void {
   const game = state.game;
   const playing = !!game?.players.includes(speaker);
   const reminded = state.gameReminded.includes(speaker);
@@ -123,7 +124,7 @@ export function runWork(state: GameState, speaker: CharacterId, taskIds: string[
   // A player who is in a game will not work until they are reminded.
   if (game && playing && !reminded) {
     state.gameReminded.push(speaker);
-    reply(state, speaker, pick(GAME_REFUSALS[speaker], state.nextId + taskIds.length));
+    reply(state, speaker, pick(GAME_REFUSALS[speaker], state.nextId + taskIds.length), channel);
     return;
   }
 
@@ -160,7 +161,7 @@ export function runWork(state: GameState, speaker: CharacterId, taskIds: string[
     text = rows.length === 1 ? `${opening} ${bodies[0]}` : `${opening}\n\n${bodies.join('\n\n')}`;
   }
 
-  reply(state, speaker, text);
+  reply(state, speaker, text, channel);
   if (completed.length > 0) notifyManager(state, completed, speaker);
 }
 
@@ -190,7 +191,7 @@ function quotedList(tasks: TaskState[]): string {
   return tasks.map((task) => `"${task.shortTitle}"`).join(' or ');
 }
 
-export function runStatus(state: GameState, speaker: CharacterId, requested?: string[]): void {
+export function runStatus(state: GameState, speaker: CharacterId, requested?: string[], channel: ChannelId = speaker): void {
   const cs = state.team[speaker];
   const metrics = getMetrics(state);
   const specific = !!requested && requested.length > 0;
@@ -259,7 +260,7 @@ export function runStatus(state: GameState, speaker: CharacterId, requested?: st
 
   if (outro) extras.push(outro);
 
-  reply(state, speaker, lines.join('\n') + (extras.length > 0 ? `\n\n${extras.join(' ')}` : ''));
+  reply(state, speaker, lines.join('\n') + (extras.length > 0 ? `\n\n${extras.join(' ')}` : ''), channel);
 }
 
 /* ------------------------------------------------------------------ */
@@ -283,7 +284,7 @@ export function personIntro(state: GameState, viewer: CharacterId, target: Chara
   return text;
 }
 
-export function replyPerson(state: GameState, speaker: CharacterId, target: CharacterId, norm: string, taskIds: string[]): void {
+export function replyPerson(state: GameState, speaker: CharacterId, target: CharacterId, norm: string, taskIds: string[], channel: ChannelId = speaker): void {
   const cs = state.team[speaker];
   const def = CHARACTERS[target];
   const asksKnowledge = /\b(know|knows|aware|awareness)\b/.test(norm);
@@ -296,6 +297,7 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
         state,
         speaker,
         `Here's my file: I know about ${knows.length ? knows.map((title) => `"${title}"`).join(', ') : 'not much yet'}. I've synced with ${synced.length ? joinFirstNames(synced) : 'nobody yet'}. Awareness: ${cs.awareness}%.`,
+        channel,
       );
       return;
     }
@@ -304,7 +306,7 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
       const metrics = getMetrics(state);
       text += ` Across the team: ${metrics.tasksDone} of ${metrics.tasksTotal} tickets closed, awareness at ${metrics.awarenessAvg}%.`;
     }
-    reply(state, speaker, text);
+    reply(state, speaker, text, channel);
     return;
   }
 
@@ -320,6 +322,7 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
         state,
         speaker,
         `I haven't synced with ${def.firstName} yet, so I don't know what they know. Tell me to talk to ${def.firstName} and I'll find out.`,
+        channel,
       );
       return;
     }
@@ -327,6 +330,7 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
       state,
       speaker,
       `${def.firstName}? ${def.firstName} is at ${state.team[target].awareness}% awareness and ${thirdPersonFocus(state, target)}${taskNote} I can't see every note in their head, though.`,
+      channel,
     );
     return;
   }
@@ -341,7 +345,7 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
             .slice(0, 1)
             .map((task) => ` I know "${task.shortTitle}" is with them.`)
             .join('');
-    reply(state, speaker, `${def.firstName}? ${def.firstName} ${thirdPersonFocus(state, target)}${taskNote}`.trim());
+    reply(state, speaker, `${def.firstName}? ${def.firstName} ${thirdPersonFocus(state, target)}${taskNote}`.trim(), channel);
     return;
   }
 
@@ -353,10 +357,11 @@ export function replyPerson(state: GameState, speaker: CharacterId, target: Char
     state,
     speaker,
     `${def.firstName}? I haven't synced with them yet, so I can't tell you what they're up to.${hint} Tell me to talk to ${def.firstName} and I'll get an update.`,
+    channel,
   );
 }
 
-export function replyOwnFocus(state: GameState, speaker: CharacterId): void {
+export function replyOwnFocus(state: GameState, speaker: CharacterId, channel: ChannelId = speaker): void {
   const active = getActiveTask(state, speaker);
   const done = getLastDoneTask(state, speaker);
   let text = focusFirstPerson(state, speaker);
@@ -370,10 +375,10 @@ export function replyOwnFocus(state: GameState, speaker: CharacterId): void {
   } else {
     text += ' Nothing on my board yet. Give me a ticket and I will get started.';
   }
-  reply(state, speaker, text);
+  reply(state, speaker, text, channel);
 }
 
-export function runWho(state: GameState, speaker: CharacterId, norm: string, taskIds: string[]): void {
+export function runWho(state: GameState, speaker: CharacterId, norm: string, taskIds: string[], channel: ChannelId = speaker): void {
   if (taskIds.length === 0) {
     const ranked = [...CHARACTER_ORDER].sort(
       (a, b) => state.team[b].knownTasks.length - state.team[a].knownTasks.length,
@@ -383,6 +388,7 @@ export function runWho(state: GameState, speaker: CharacterId, norm: string, tas
       state,
       speaker,
       `${CHARACTERS[top].firstName} has the widest picture right now. Ask ${CHARACTERS[top].firstName} how work is going, or call a stand-up in The Huddle so everyone gets on the same page.`,
+      channel,
     );
     return;
   }
@@ -401,9 +407,10 @@ export function runWho(state: GameState, speaker: CharacterId, norm: string, tas
         isTaskDone(task)
           ? `"${short}" is already done — ${owner.firstName} closed it.`
           : `"${short}" is with ${owner.firstName} right now${task.status === 'in_progress' ? ` — ${taskPercent(task)}% there` : ''}.`,
+        channel,
       );
     } else {
-      reply(state, speaker, `Nobody has picked up "${short}" yet. ${joinNames(owners)} ${owners.length === 1 ? 'is' : 'are'} best placed to take it.`);
+      reply(state, speaker, `Nobody has picked up "${short}" yet. ${joinNames(owners)} ${owners.length === 1 ? 'is' : 'are'} best placed to take it.`, channel);
     }
     return;
   }
@@ -411,25 +418,25 @@ export function runWho(state: GameState, speaker: CharacterId, norm: string, tas
   const asksWhoKnows = /\bknows?\b/.test(norm) && !/\b(can|should|could|would|will)\b/.test(norm);
   if (asksWhoKnows) {
     if (knowers.length === 0) {
-      reply(state, speaker, `Nobody I know of has an update on "${short}" yet.`);
+      reply(state, speaker, `Nobody I know of has an update on "${short}" yet.`, channel);
       return;
     }
     let text = `On "${short}", ${joinNames(knowers)} ${knowers.length === 1 ? 'has' : 'have'} an update — it's ${statusLine(task)}`;
     if (task.status !== 'done') text += ` For the fix itself, ${joinNames(owners)} ${owners.length === 1 ? 'knows' : 'know'} that lane.`;
-    reply(state, speaker, text);
+    reply(state, speaker, text, channel);
     return;
   }
 
   if (isTaskDone(task)) {
     const owner = task.assignee ? CHARACTERS[task.assignee].firstName : null;
-    reply(state, speaker, `"${short}" is already done${owner ? ` — ${owner} closed it` : ''}. Nothing left to assign.`);
+    reply(state, speaker, `"${short}" is already done${owner ? ` — ${owner} closed it` : ''}. Nothing left to assign.`, channel);
     return;
   }
 
   let text = task.assignee ? `"${short}" is with ${CHARACTERS[task.assignee].firstName} right now. ` : '';
   text += `For ${SKILL_LABELS[task.skill]}, your best bets are ${joinNames(owners)}.`;
   if (task.status === 'open' && owners.includes(speaker)) text += ' I can take it if you want.';
-  reply(state, speaker, text);
+  reply(state, speaker, text, channel);
 }
 
 /* ------------------------------------------------------------------ */
@@ -620,9 +627,9 @@ const MANAGER_WHO: Record<CharacterId, string> = {
 };
 
 /** Returns true when the message was recognised as small talk. */
-export function runSmallTalk(state: GameState, speaker: CharacterId, norm: string): boolean {
+export function runSmallTalk(state: GameState, speaker: CharacterId, norm: string, channel: ChannelId = speaker): boolean {
   const seed = state.nextId + speaker.length;
-  const say = (text: string) => reply(state, speaker, text);
+  const say = (text: string) => reply(state, speaker, text, channel);
 
   if (/\b(are you (a )?(robot|bot|ai|human|real|person)|are you real)\b/.test(norm)) {
     say(ROBOT_LINES[speaker]);

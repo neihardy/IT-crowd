@@ -276,6 +276,7 @@ function targetWorkLine(
     case 'nadia':
       return `Leave it with me. ${action} ${tail}`;
   }
+  return `On it. ${action} ${tail}`;
 }
 
 function helperWorkLine(
@@ -300,6 +301,7 @@ function helperWorkLine(
     case 'nadia':
       return `Let me help with that. ${action} ${tail}`;
   }
+  return `Let me help with that. ${action} ${tail}`;
 }
 
 function newsToMeLine(id: CharacterId, short: string, doneBefore: boolean): string {
@@ -333,6 +335,7 @@ function newsToMeLine(id: CharacterId, short: string, doneBefore: boolean): stri
     case 'nadia':
       return `"${short}"? That's the first I've heard of it. I can't tell you what I don't know.`;
   }
+  return `"${short}"? That's news to me. I can't give you a proper update until someone fills me in.`;
 }
 
 function doneAnswerLine(id: CharacterId, before: TaskState): string {
@@ -352,6 +355,7 @@ function doneAnswerLine(id: CharacterId, before: TaskState): string {
     case 'nadia':
       return `"${short}" is already closed${owner ? ` — ${owner} handled it` : ''}. I checked the sheet.`;
   }
+  return `"${short}" is done${owner ? ` — ${owner} closed it` : ''}.`;
 }
 
 function openAnswerLine(id: CharacterId, short: string): string {
@@ -369,6 +373,7 @@ function openAnswerLine(id: CharacterId, short: string): string {
     case 'nadia':
       return `"${short}"? Still open. Nobody has picked it up yet.`;
   }
+  return `"${short}"? Still open. Nobody has picked it up yet.`;
 }
 
 function progressAnswerLine(id: CharacterId, before: TaskState): string {
@@ -390,6 +395,7 @@ function progressAnswerLine(id: CharacterId, before: TaskState): string {
     case 'nadia':
       return `It's about ${percent}% done${who ? ` — ${who} is on it` : ''}. Still to do: ${next}`;
   }
+  return `It's about ${percent}% done${who ? ` — ${who} is on it` : ''}. Still to do: ${next}`;
 }
 
 const DONE_REACTION: Record<CharacterId, (tip: string) => string> = {

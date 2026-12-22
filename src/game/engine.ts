@@ -1,4 +1,4 @@
-import { AWARENESS_GOAL, CHARACTERS, CHARACTER_ORDER } from './data';
+import { AWARENESS_GOAL, CHARACTERS, coreOrder, isCoreCharacter } from './data';
 import {
   addMessage,
   containsPhrase,
@@ -8,7 +8,6 @@ import {
   isTaskDone,
   matchTasks,
   normalize,
-  statusLine,
   strongAt,
   updateWin,
 } from './core';
@@ -121,7 +120,11 @@ function respondDirect(state: GameState, speaker: CharacterId, rawText: string):
 
   // 2. Ask two characters to talk to each other.
   if (partner && isTalkRequest(norm)) {
-    runExchange(state, speaker, partner, taskIds[0] ?? null);
+    if (isCoreCharacter(partner)) {
+      runExchange(state, speaker, partner, taskIds[0] ?? null);
+    } else {
+      addMessage(state, speaker, speaker, 'chat', `I will catch up with ${CHARACTERS[partner].firstName} when I get a minute.`);
+    }
     return;
   }
 
@@ -212,6 +215,21 @@ function respondInTeam(state: GameState, rawText: string): void {
   );
 }
 
+const CUSTOM_LOCAL_LINES = [
+  'Hello! I am still settling in at Floor 3. Ask me again in a moment.',
+  'Hm. I am not sure what to say to that yet — tell me more.',
+  'Interesting. Let me think about that for a second.',
+];
+
+/** A light local reply for a character that has no local rules (LLM mode replaces it with a full reply). */
+function customCharacterLine(state: GameState): string {
+  return CUSTOM_LOCAL_LINES[state.nextId % CUSTOM_LOCAL_LINES.length];
+}
+
+function respondCustom(state: GameState, speaker: CharacterId, _norm: string): void {
+  addMessage(state, speaker, speaker, 'chat', customCharacterLine(state));
+}
+
 function respondInTeams(state: GameState, rawText: string): void {
   const norm = normalize(rawText);
 
@@ -227,24 +245,66 @@ function respondInTeams(state: GameState, rawText: string): void {
 
   const taskIds = matchTasks(norm);
   const people = findPeople(norm).slice(0, 2);
-  const start = state.nextId % CHARACTER_ORDER.length;
-  const rotated = CHARACTER_ORDER.map((_, i) => CHARACTER_ORDER[(start + i) % CHARACTER_ORDER.length]);
-  const speakers = people.length > 0 ? people : rotated.slice(0, 2);
+  const core = coreOrder();
+  const start = state.nextId % core.length;
+  const rotated = core.map((_, i) => core[(start + i) % core.length]);
+  const lead = people[0] ?? rotated[0];
 
-  if (taskIds.length > 0) {
-    const task = state.tasks.find((item) => item.id === taskIds[0]);
-    if (task) {
-      const owner = people[0] ?? rotated[0];
-      addMessage(state, 'teams', owner, 'chat', `"${task.shortTitle}"? ${statusLine(task)}`);
-      const other = rotated.find((id) => id !== owner) ?? owner;
-      addMessage(state, 'teams', other, 'chat', teamsReply(other, state.nextId + 5));
-      return;
+  // A character created in the admin panel has no local rules: give a light line (the LLM replaces it).
+  if (lead && !isCoreCharacter(lead)) {
+    addMessage(state, 'teams', lead, 'chat', customCharacterLine(state));
+    if (taskIds.length > 0) {
+      const task = state.tasks.find((item) => item.id === taskIds[0]);
+      if (task) runStatus(state, rotated[0], taskIds, 'teams');
     }
+    return;
+  }
+  const action = hasAction(norm);
+
+  // Questions about who can fix or knows something.
+  if (isWhoQuery(norm, taskIds)) {
+    runWho(state, lead, norm, taskIds, 'teams');
+    return;
   }
 
-  speakers.forEach((id, index) => {
-    addMessage(state, 'teams', id, 'chat', teamsReply(id, state.nextId + index * 7));
-  });
+  // A ticket is named: the team works on it, or reports on it.
+  if (taskIds.length > 0) {
+    if (action) {
+      runWork(state, lead, taskIds, 'teams');
+    } else {
+      runStatus(state, lead, taskIds, 'teams');
+    }
+    return;
+  }
+
+  // A person is named: that person answers in the chat.
+  if (people.length > 0) {
+    if (EXPLICIT_STATUS_RE.test(norm)) {
+      runStatus(state, lead, undefined, 'teams');
+    } else if (PERSONAL_STATUS_RE.test(norm)) {
+      replyOwnFocus(state, lead, 'teams');
+    } else {
+      runSmallTalk(state, lead, norm, 'teams');
+    }
+    return;
+  }
+
+  // No ticket and no name: answer the question or react to the message.
+  if (EXPLICIT_STATUS_RE.test(norm) && taskIds.length === 0) {
+    runStatus(state, rotated[0], undefined, 'teams');
+    return;
+  }
+  if (PERSONAL_STATUS_RE.test(norm)) {
+    replyOwnFocus(state, rotated[0], 'teams');
+    return;
+  }
+
+  const recognised = runSmallTalk(state, rotated[0], norm, 'teams');
+  if (!recognised) {
+    // A second teammate chips in so the chat still feels alive.
+    const other = rotated[1] ?? rotated[0];
+    addMessage(state, 'teams', other, 'chat', teamsReply(other, state.nextId + 5));
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -258,6 +318,7 @@ export function respondToMessage(prev: GameState, channel: ChannelId, rawText: s
   const state = structuredClone(prev);
   if (channel === 'team') respondInTeam(state, text);
   else if (channel === 'teams') respondInTeams(state, text);
+  else if (!isCoreCharacter(channel)) respondCustom(state, channel, normalize(text));
   else respondDirect(state, channel, text);
   updateWin(state);
   return state;
@@ -305,7 +366,9 @@ export function getSuggestions(state: GameState, channel: ChannelId): Suggestion
 
   out.push({ label: "How's work going?", text: "How's work going?" });
 
-  const others = CHARACTER_ORDER.filter((id) => id !== speaker).sort(
+  const others = coreOrder()
+    .filter((id) => id !== speaker)
+    .sort(
     (a, b) => (state.pairCounts[pairKey(speaker, a)] ?? 0) - (state.pairCounts[pairKey(speaker, b)] ?? 0),
   );
   const other = others[0];
