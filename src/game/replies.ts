@@ -34,6 +34,8 @@ const WORK_OPENINGS: Record<CharacterId, string[]> = {
     'Sehr gut. A clear task. I am on it.',
     'Ordnung muss sein. I will see to it immediately.',
   ],
+  bruno: ['On it. I keep a clear head under pressure.', 'Right. I will log it and get it done.', 'Understood. Consider it watched.'],
+  nadia: ['Sure thing, boss. On it.', "Right, I'll get that sorted.", 'No problem. I will sign it in and get it done.'],
 };
 
 const MISMATCH_QUIPS: Record<CharacterId, string[]> = {
@@ -44,6 +46,8 @@ const MISMATCH_QUIPS: Record<CharacterId, string[]> = {
     "Not my specialty, but a German does not say 'nein' to a task. He says 'Jawohl' and reads the instructions.",
     'Not my usual department, but efficiency recognizes no borders. I will manage.',
   ],
+  bruno: ["Not my usual beat, but I'll keep an eye on it and get it done.", "I'm security, not IT. Still, I'll handle it carefully."],
+  nadia: ["Not my desk's usual job, but I'll give it a go.", "I'm on the security desk, not the help desk. I'll still sort it out."],
 };
 
 const COMPLETED_LINES: Record<CharacterId, (short: string) => string> = {
@@ -51,6 +55,8 @@ const COMPLETED_LINES: Record<CharacterId, (short: string) => string> = {
   jonah: (short) => `Boom — "${short}" is done and dusted!`,
   rosemary: (short) => `"${short}" is complete. I'll make sure it stays that way.`,
   klaus: (short) => `Fertig. "${short}" is complete, correctly and on time.`,
+  bruno: (short) => `Done — "${short}" is closed and the area is secure.`,
+  nadia: (short) => `All sorted — "${short}" is off the board.`,
 };
 
 function alreadyDoneLine(speaker: CharacterId, task: TaskState): string {
@@ -65,6 +71,10 @@ function alreadyDoneLine(speaker: CharacterId, task: TaskState): string {
       return `That's already closed. ${mine ? 'I saw it through.' : owner ? `${owner} handled it.` : 'It is off the board.'}`;
     case 'klaus':
       return `This is already complete. ${mine ? 'I closed it myself, correctly.' : owner ? `${owner} closed it correctly.` : 'It is off the board.'} Ordnung.`;
+    case 'bruno':
+      return mine ? "I already closed that one. It's off the board and signed out." : `That one's already closed${owner ? ` — ${owner} got there first` : ''}. I checked the log.`;
+    case 'nadia':
+      return mine ? 'I already closed that one. Signed, sealed, off the board.' : `That one's already closed${owner ? ` — ${owner} handled it` : ''}. I checked.`;
   }
 }
 
@@ -107,6 +117,8 @@ const STATUS_INTRO: Record<CharacterId, string[]> = {
   jonah: ["Okay, so, my update:", "Right, status check! Here's what I've got:", 'From my corner of the desk:'],
   rosemary: ["Here's the picture from where I sit:", "Quarter check. Here's what I know:", 'Right. Status update:'],
   klaus: ['Status report, in proper order:', 'Lagebericht — situation report:', 'Here is the situation, correctly ordered:'],
+  bruno: ["Here's what I've got from the night log:", 'Status check, from my rounds:', 'Right. This is what I know:'],
+  nadia: ["Here's my update from the security desk:", "Right, boss. Here's what I know:", 'Let me check the sign-in sheet:'],
 };
 
 const STATUS_INTRO_SPECIFIC: Record<CharacterId, string[]> = {
@@ -114,6 +126,8 @@ const STATUS_INTRO_SPECIFIC: Record<CharacterId, string[]> = {
   jonah: ['Ooh, okay, that one:', 'Right, that ticket:', 'Let me have a look:'],
   rosemary: ['On that item:', "Right. Here's the position:", 'Noted. On that ticket:'],
   klaus: ['Ach so. Let me consult my notes:', 'On that ticket, in order:', 'Kurz und korrekt — briefly and correctly:'],
+  bruno: ['On that one:', "Right. Here's what's in the log:", 'Let me check my notes:'],
+  nadia: ['On that one:', 'Right, let me look:', 'From what I have seen:'],
 };
 
 function quotedList(tasks: TaskState[]): string {
@@ -400,6 +414,8 @@ const HELP_LEADS: Record<CharacterId, string> = {
   jonah: 'Okay, so, here is the deal:',
   rosemary: 'Let me make this simple:',
   klaus: 'Gut. I will explain clearly, once:',
+  bruno: 'Right. Simple version:',
+  nadia: 'Of course. Here is how it works:',
 };
 
 const ADVICE_LEADS: Record<CharacterId, string> = {
@@ -407,6 +423,8 @@ const ADVICE_LEADS: Record<CharacterId, string> = {
   jonah: 'Okay, my professional opinion:',
   rosemary: 'If I were you:',
   klaus: 'Meine Empfehlung — my recommendation:',
+  bruno: 'From where I patrol:',
+  nadia: 'If you ask me:',
 };
 
 function capitalize(text: string): string {
@@ -424,6 +442,8 @@ const FEELINGS: Record<CharacterId, string[]> = {
   jonah: ["I'm great! Slightly over-caffeinated, but great.", "Honestly? I'm having a brilliant day. Nothing has caught fire yet."],
   rosemary: ["I'm well, thank you. I measure my mood in closed tickets.", 'Calm, focused, and cautiously optimistic about this quarter.'],
   klaus: ['Ich bin... efficient. Which is to say: very well.', 'Wunderbar. My desk is tidy, my inbox is sorted, and my paperwork is pending. So, normal.'],
+  bruno: ['Calm and alert. Same as every shift.', "I'm good. The floor is quiet — for now."],
+  nadia: ["I'm well, thanks. Busy signing people in, but well.", "Good! I've had my tea and nobody has lost their badge yet."],
 };
 
 const GREETINGS: Record<CharacterId, string[]> = {
@@ -431,6 +451,8 @@ const GREETINGS: Record<CharacterId, string[]> = {
   jonah: ["Hey, boss! I'm caffeinated and dangerously optimistic.", 'Yo! Ready to fix things. Or at least refresh them.'],
   rosemary: ["Good morning. Let's make this quarter count.", "Hello. I have a tidy board and a small amount of patience. Let's use both."],
   klaus: ['Guten Morgen. Punctual. Sehr gut.', 'Guten Tag. You are right on time. I respect that.'],
+  bruno: ['Evening. All quiet on the floor. So far.', 'Hello. I have done my rounds. Everything is locked. Mostly.'],
+  nadia: ["Morning! Sign in, help yourself to coffee, and don't touch the biscuits.", "Hi! Welcome to Floor 3. I'll be at the security desk if you need me."],
 };
 
 const THANKS: Record<CharacterId, string[]> = {
@@ -438,6 +460,8 @@ const THANKS: Record<CharacterId, string[]> = {
   jonah: ["No worries, boss! Payment in biscuits is also accepted.", "Any time. I'm basically a helpful search engine with snacks."],
   rosemary: ["You're welcome. Good work is its own reward — though I do like a thank-you.", "Of course. Let's keep it moving."],
   klaus: ['Bitte. You are welcome. Manners are efficient.', 'Gern geschehen. My pleasure. It is now correctly documented.'],
+  bruno: ["No trouble. It's my job to notice things.", 'Anytime. I will add it to the log.'],
+  nadia: ["You're welcome! Happy to help.", 'No problem at all.'],
 };
 
 const PRAISE: Record<CharacterId, string[]> = {
@@ -445,6 +469,8 @@ const PRAISE: Record<CharacterId, string[]> = {
   jonah: ["Aw, thanks! I'd blush, but I'm too busy refreshing this page.", "Stop it. No, keep going. I'm joking. Mostly."],
   rosemary: ['Thank you. I will put that in the quarterly highlights.', "I appreciate that. I'll pass it to the team — after I check the numbers."],
   klaus: ['Danke. Excellence requires no applause, but it is welcome.', 'Sehr gut. Your judgement is, for once, completely correct.'],
+  bruno: ['Just doing my rounds. But thank you.', 'I appreciate that. I will put it in the report.'],
+  nadia: ["Aw, thank you! I do my best.", "That's kind of you. I'll add it to my good day file."],
 };
 
 const APOLOGIES: Record<CharacterId, string[]> = {
@@ -452,6 +478,8 @@ const APOLOGIES: Record<CharacterId, string[]> = {
   jonah: ["It's fine! I forget things all the time. What were we doing?", "No stress, boss. We're good."],
   rosemary: ["Apology noted and accepted. Let's move on.", "It's forgotten. The board isn't, though."],
   klaus: ['Entschuldigung accepted. Apology accepted. We proceed.'],
+  bruno: ['No harm done. I have seen worse on the night shift.', "It's fine. Let's move on."],
+  nadia: ["No worries at all. It happens.", "It's forgotten. Let's get back to it."],
 };
 
 const COMEBACKS: Record<CharacterId, string[]> = {
@@ -459,6 +487,8 @@ const COMEBACKS: Record<CharacterId, string[]> = {
   jonah: ["Wow. Okay. I'm going to go fix something and cry quietly in binary.", "That's fair. I did once reboot a monitor by unplugging the wrong thing."],
   rosemary: ["Noted. Let's keep it professional, shall we?", "I'll treat that as feedback and file it under 'later'."],
   klaus: ['Nein. That is not efficient feedback.', 'I have been called worse — by people who were wrong.'],
+  bruno: ['I have escorted louder people than you out of the building. Kidding. Mostly.', "Noted. I'll file that under 'noise'."],
+  nadia: ['Rude! I will remember that at sign-out time.', 'I have had worse from people without a visitor badge.'],
 };
 
 const FAREWELLS: Record<CharacterId, string[]> = {
@@ -466,6 +496,8 @@ const FAREWELLS: Record<CharacterId, string[]> = {
   jonah: ["Catch you later, boss! Don't touch my snacks.", "Bye! I'll be here, refreshing things."],
   rosemary: ["Goodbye. I'll keep an eye on the board.", "See you soon. Let's make the next update a good one."],
   klaus: ['Auf Wiedersehen. Until then, keep your folders tidy.', 'Bis später. See you later. Punctually, I hope.'],
+  bruno: ['Goodnight. I will lock up behind you.', 'See you. Stay safe out there.'],
+  nadia: ["Bye! Sign out on your way out, please.", 'See you later! Have a good one.'],
 };
 
 const JOKES: Record<CharacterId, string[]> = {
@@ -473,6 +505,8 @@ const JOKES: Record<CharacterId, string[]> = {
   jonah: ['Why do programmers prefer dark mode? Because light attracts bugs.', 'There are two hard things in computing: naming things, and... wait, I forgot the second one.'],
   rosemary: ["I'd tell you a joke about budgets, but I'd have to get it approved first.", 'A manager walked into a bar. She scheduled a follow-up meeting instead.'],
   klaus: ['Why did the German process cross the road? It had completed the correct form. I have another. It is also about forms.', 'What do you call a tidy inbox? Ein Wunder. A miracle. You may laugh.'],
+  bruno: ['Why did the security guard carry a clipboard? To keep track of suspicious characters.', 'I only know two jokes. Both are confidential.'],
+  nadia: ['Why did the visitor sign the guest book twice? Bad handwriting. He was a doctor.', 'I told the door a joke. It did not react. Tough crowd.'],
 };
 
 const ROBOT_LINES: Record<CharacterId, string> = {
@@ -480,6 +514,8 @@ const ROBOT_LINES: Record<CharacterId, string> = {
   jonah: "I'm a bot! Wait. Don't tell HR.",
   rosemary: "I'm an AI with a management title. It's a natural fit.",
   klaus: 'I am a German Efficiency Officer. The paperwork on my existence is still being processed.',
+  bruno: "I'm a security bot. I check badges and I never blink. Real enough.",
+  nadia: "I'm a bot on the security desk. Smile! Your visitor badge is ready.",
 };
 
 const FOOD: Record<CharacterId, string[]> = {
@@ -487,6 +523,8 @@ const FOOD: Record<CharacterId, string[]> = {
   jonah: ["I'm always thinking about snacks. It's a load-bearing part of my personality.", "Lunch? It's always nearly lunch. That's my favourite time zone."],
   rosemary: ["I run on tea and a tidy calendar. The calendar is currently winning.", "There are biscuits in the third-floor kitchen. Officially they're for visitors. Unofficially, they're for us."],
   klaus: ['Kaffee and a slice of bread with cheese. Structured. Balanced. Efficient.', 'Lunch is at twelve. Precisely. The canteen has learned.'],
+  bruno: ['I keep a flask of coffee on the night shift. It is a food group by now.', "I don't snack on duty. I snack with great discipline."],
+  nadia: ["There are biscuits at the security desk. They are for visitors. I am a visitor to the biscuits.", "I keep a stash of biscuits in the drawer marked 'visitor badges'."],
 };
 
 const WHERE_FROM: Record<CharacterId, string[]> = {
@@ -494,6 +532,8 @@ const WHERE_FROM: Record<CharacterId, string[]> = {
   jonah: ["I'm from about twenty minutes away. Klaus is from Düsseldorf, according to Klaus.", "Local. Klaus says he's German, and honestly his filing system backs him up."],
   rosemary: ["I'm from here. Klaus tells me he's from Düsseldorf. HR has a folder on it. It's a thin folder.", "Local enough. Klaus is our self-appointed German Efficiency Officer, and I've learned to respect the results."],
   klaus: ['Geboren in Düsseldorf. Raised in Düsseldorf. My passport is... in transition. Paperwork is complicated.', 'Düsseldorf. In spirit, in my heart, and in every spreadsheet I have ever alphabetised. Do not ask about the passport.'],
+  bruno: ["I'm local. I've worked security in this building for years. Klaus says he's from Düsseldorf. I've never seen the passport.", "From around here. I'm not the one claiming Düsseldorf, like our German colleague."],
+  nadia: ["I'm local too. Klaus is from Düsseldorf, according to the sign-in book. He wrote it himself.", 'From about an hour away. I know everyone on this floor, including the self-appointed German one.'],
 };
 
 const IDENTITY_EXTRA: Record<CharacterId, string> = {
@@ -501,6 +541,8 @@ const IDENTITY_EXTRA: Record<CharacterId, string> = {
   jonah: 'Give me code, Wi-Fi, or spreadsheets. Ideally all three at once.',
   rosemary: "Give me a status request, or tell me who should take what. I'll make it happen.",
   klaus: 'Give me a process, a ticket, or a reason to talk to a colleague. All three, ideally, in alphabetical order.',
+  bruno: 'Give me a job, a status question, or someone to talk to. I can also tell you who has been in the building.',
+  nadia: 'Give me a job, a status question, or tell me to talk to someone. I always know who is in the building.',
 };
 
 const FALLBACK: Record<CharacterId, string[]> = {
@@ -508,6 +550,8 @@ const FALLBACK: Record<CharacterId, string[]> = {
   jonah: ["Hmm, my brain just returned a 404. Try a ticket, a status check, or telling me to talk to someone. I'll catch up."],
   rosemary: ["I can't action that. Give me a ticket, ask how work is going, or tell me to talk to a teammate. For example: 'Talk to Maya about the printer.'"],
   klaus: ['Das verstehe ich nicht. I do not understand. Please give me a ticket, a status request, or a sensible instruction to talk to a colleague.'],
+  bruno: ["I'm not sure what you mean, boss. Try a ticket ('Fix the printer'), an update ('How's work going?'), or a sync ('Talk to Maya about the printer')."],
+  nadia: ["Sorry, I didn't catch that. Try a ticket, an update, or telling me to talk to someone. I'll get it sorted."],
 };
 
 const MANAGER_WHO: Record<CharacterId, string> = {
@@ -515,6 +559,8 @@ const MANAGER_WHO: Record<CharacterId, string> = {
   jonah: "That's Rosemary. She runs the quarter. I run the other way when the quarter is behind.",
   rosemary: 'That would be me. Rosemary Vale, IT Manager. I keep the quarter on track.',
   klaus: 'Rosemary Vale. She is the manager. I am the German Efficiency Officer. The titles are different, but the standards are similar.',
+  bruno: "Rosemary Vale. She's the IT Manager. She runs the quarter. I run the night rounds. We get along.",
+  nadia: "That's Rosemary Vale. IT Manager. She has a calendar, a plan, and a lot of patience.",
 };
 
 /** Returns true when the message was recognised as small talk. */
@@ -608,7 +654,7 @@ export function runSmallTalk(state: GameState, speaker: CharacterId, norm: strin
   return false;
 }
 
-const WHO_IS_PERSON_RE = /^(who('s| is)|tell me about)\s+(maya|jonah|rosemary|klaus|the german|the german guy|german guy|herr weber|the manager|our manager)\b/;
+const WHO_IS_PERSON_RE = /^(who('s| is)|tell me about)\s+(the security guard|security guard|the night guard|night guard|the front desk guard|front desk guard|day guard|the guard|guard|bruno|costa|nadia|okafor|maya|jonah|rosemary|klaus|the german guy|german guy|the german|herr weber|the manager|our manager)\b/;
 
 function isWhoIsQuery(norm: string): boolean {
   return /\bwho('s| is) (the |our )?manager\b|\bwho('s| is) in charge\b/.test(norm) || WHO_IS_PERSON_RE.test(norm);
@@ -622,5 +668,26 @@ function whoIsTarget(norm: string): CharacterId | 'manager' | null {
   if (name === 'maya') return 'maya';
   if (name === 'jonah') return 'jonah';
   if (name === 'rosemary' || name === 'the manager' || name === 'our manager') return 'rosemary';
+  if (
+    name === 'bruno' ||
+    name === 'costa' ||
+    name === 'the security guard' ||
+    name === 'security guard' ||
+    name === 'the night guard' ||
+    name === 'night guard' ||
+    name === 'the guard' ||
+    name === 'guard'
+  ) {
+    return 'bruno';
+  }
+  if (
+    name === 'nadia' ||
+    name === 'okafor' ||
+    name === 'the front desk guard' ||
+    name === 'front desk guard' ||
+    name === 'day guard'
+  ) {
+    return 'nadia';
+  }
   return 'klaus';
 }

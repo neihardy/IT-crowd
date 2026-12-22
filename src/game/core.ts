@@ -20,9 +20,9 @@ import type {
   TaskState,
 } from './types';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
-export const CHANNEL_ORDER: ChannelId[] = ['team', 'maya', 'jonah', 'rosemary', 'klaus'];
+export const CHANNEL_ORDER: ChannelId[] = ['team', 'maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
 
 export const CHANNEL_META: Record<ChannelId, { name: string; sub: string }> = {
   team: { name: 'The Huddle', sub: 'Team stand-ups' },
@@ -30,6 +30,8 @@ export const CHANNEL_META: Record<ChannelId, { name: string; sub: string }> = {
   jonah: { name: 'Jonah Reed', sub: 'Junior Developer' },
   rosemary: { name: 'Rosemary Vale', sub: 'IT Manager' },
   klaus: { name: 'Klaus Weber', sub: 'German Efficiency Officer' },
+  bruno: { name: 'Bruno Costa', sub: 'Security Guard' },
+  nadia: { name: 'Nadia Okafor', sub: 'Security Guard' },
 };
 
 const NAME_ALIASES: Record<CharacterId, string[]> = {
@@ -37,6 +39,8 @@ const NAME_ALIASES: Record<CharacterId, string[]> = {
   jonah: ['jonah', 'reed', 'junior developer', 'developer', 'junior dev', 'dev'],
   rosemary: ['rosemary', 'vale', 'the manager', 'our manager', 'manager'],
   klaus: ['klaus', 'weber', 'herr weber', 'the german', 'german guy', 'the german guy', 'german efficiency officer'],
+  bruno: ['bruno', 'costa', 'the security guard', 'security guard', 'the night guard', 'night guard', 'the guard'],
+  nadia: ['nadia', 'okafor', 'the front desk guard', 'front desk guard', 'day guard', 'the other guard'],
 };
 
 /* ------------------------------------------------------------------ */
@@ -45,7 +49,15 @@ const NAME_ALIASES: Record<CharacterId, string[]> = {
 
 export function newState(): GameState {
   const now = Date.now();
-  const chats: Record<ChannelId, Message[]> = { team: [], maya: [], jonah: [], rosemary: [], klaus: [] };
+  const chats: Record<ChannelId, Message[]> = {
+    team: [],
+    maya: [],
+    jonah: [],
+    rosemary: [],
+    klaus: [],
+    bruno: [],
+    nadia: [],
+  };
   let nextId = 1;
 
   const add = (channel: ChannelId, sender: SenderId, kind: MessageKind, text: string) => {
@@ -93,6 +105,20 @@ export function newState(): GameState {
     "Guten Morgen. Klaus Weber, German Efficiency Officer. Self-appointed — standards matter. My processes are ordentlich, in good order. My knowledge of the team is currently... überschaubar. Limited. Give me a ticket and I will deliver results. Or make us talk, so everyone knows what is happening. In Germany we call this 'Abstimmung' — a quick sync. I recommend it.",
   );
 
+  add(
+    'bruno',
+    'bruno',
+    'chat',
+    "Evening, boss. Bruno Costa, security. I walk the floor, check the doors, and log every visitor. I am not an IT specialist, but I know who comes and goes on Floor 3. Tell me what to do, ask how work is going, or tell me to talk to someone. I will keep an eye on it.",
+  );
+
+  add(
+    'nadia',
+    'nadia',
+    'chat',
+    "Hi, boss. Nadia Okafor, on the security desk by the front door. I sign people in and out, and I notice more than people think. Ask me for an update, give me a job, or tell me to sync with someone. I am happy to help.",
+  );
+
   const team = {} as Record<CharacterId, CharacterState>;
   for (const id of CHARACTER_ORDER) {
     team[id] = {
@@ -106,7 +132,7 @@ export function newState(): GameState {
     version: STATE_VERSION,
     activeChannel: 'maya',
     chats,
-    unread: { team: 0, maya: 0, jonah: 0, rosemary: 0, klaus: 0 },
+    unread: { team: 0, maya: 0, jonah: 0, rosemary: 0, klaus: 0, bruno: 0, nadia: 0 },
     tasks: TASKS.map((task) => ({ ...task, status: 'open', assignee: null, stepsDone: 0 })),
     team,
     pairCounts: {},

@@ -90,7 +90,7 @@ export function Sidebar({ state, open, officeActive, onClose, onOpenOffice, onOp
           {state.unread.team > 0 ? (
             <span className="unread">{state.unread.team}</span>
           ) : (
-            <span className="channel-meta">4 in</span>
+            <span className="channel-meta">{CHARACTER_ORDER.length} in</span>
           )}
         </button>
 

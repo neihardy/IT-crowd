@@ -187,7 +187,7 @@ export function PulsePanel({ state, open, onClose }: PulsePanelProps) {
             {CHARACTER_ORDER.map((id) => {
               const person = CHARACTERS[id];
               const cs = state.team[id];
-              const tip = `${person.firstName} knows ${cs.knownTasks.length} of ${state.tasks.length} ticket facts and has synced with ${cs.knownTeammates.length} of 3 teammates.`;
+              const tip = `${person.firstName} knows ${cs.knownTasks.length} of ${state.tasks.length} ticket facts and has synced with ${cs.knownTeammates.length} of ${CHARACTER_ORDER.length - 1} teammates.`;
               return (
                 <div className="aware-row" key={id} title={tip}>
                   <Avatar id={id} size={30} />

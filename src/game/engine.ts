@@ -38,7 +38,7 @@ const TALK_PHRASES = [
 ];
 
 const DIRECTIVE_RE = /\b(ask|tell|get|send)\s+(?!me\b|us\b)/;
-const HAVE_PERSON_RE = /\bhave\s+(maya|jonah|rosemary|klaus|the german|german guy|the german guy|the manager|manager)\b/;
+const HAVE_PERSON_RE = /\bhave\s+(the security guard|security guard|the night guard|night guard|the front desk guard|front desk guard|day guard|the guard|guard|bruno|costa|nadia|okafor|maya|jonah|rosemary|klaus|the german guy|german guy|the german|the manager|manager)\b/;
 
 const ACTION_RE = /\b(fix|repair|do|handle|work on|finish|sort out|sort|take|start|continue|keep going|complete|resolve|deal with|clear|knock out|wrap up|push|own|help|check|inspect|image|run|execute|look at|look into|expedite|move|drive|tackle|attack|finish up|solve)\b/;
 const GET_DONE_RE = /\bget\b.*\bdone\b/;
@@ -63,7 +63,7 @@ const PERSONAL_STATUS_RE = /^(what are you (working on|doing|up to)|what('s| is)
 
 const PERSONAL_WORK_WORDS_RE = /\b(work|everything|things|the team|the board|the quarter|the tickets|ticket board|tasks)\b/;
 
-const INTRO_RE = /^(who('s| is)|tell me about)\s+(maya|jonah|rosemary|klaus|the german|the german guy|german guy|herr weber|the manager|our manager)\b|^who('s| is) (the |our )?manager\b|^who('s| is) in charge\b/;
+const INTRO_RE = /^(who('s| is)|tell me about)\s+(the security guard|security guard|the night guard|night guard|the front desk guard|front desk guard|day guard|the guard|guard|bruno|costa|nadia|okafor|maya|jonah|rosemary|klaus|the german guy|german guy|the german|herr weber|the manager|our manager)\b|^who('s| is) (the |our )?manager\b|^who('s| is) in charge\b/;
 
 const PERSON_KNOWLEDGE_RE = /^(what|how much|how aware|how informed)\b.*\b(knows?|aware|awareness|informed)\b/;
 

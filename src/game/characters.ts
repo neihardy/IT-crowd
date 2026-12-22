@@ -1,6 +1,6 @@
 import type { CharacterDef, CharacterId, Skill } from './types';
 
-export const CHARACTER_ORDER: CharacterId[] = ['maya', 'jonah', 'rosemary', 'klaus'];
+export const CHARACTER_ORDER: CharacterId[] = ['maya', 'jonah', 'rosemary', 'klaus', 'bruno', 'nadia'];
 
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   maya: {
@@ -50,6 +50,30 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     soft: '#F3C2B4',
     skills: ['process'],
     deskStatus: 'auditing the stationery cupboard for inefficiency',
+  },
+  bruno: {
+    id: 'bruno',
+    name: 'Bruno Costa',
+    firstName: 'Bruno',
+    role: 'Security Guard',
+    tagline: 'Nothing gets past the night door.',
+    bio: 'Bruno walks the floor after hours, checks the doors, and logs every visitor. He is not an IT specialist, but he knows exactly who comes and goes on Floor 3 — and he forgets nothing.',
+    color: '#355C8A',
+    soft: '#C6D8EA',
+    skills: [],
+    deskStatus: 'walking the perimeter',
+  },
+  nadia: {
+    id: 'nadia',
+    name: 'Nadia Okafor',
+    firstName: 'Nadia',
+    role: 'Security Guard',
+    tagline: 'Smiles first. Checks badges second.',
+    bio: 'Nadia runs the security desk by the front door. She signs people in, keeps an eye on the lift lobby, and notices everything that happens on the floor. She is warm, sharp, and very hard to sneak past.',
+    color: '#B35C7A',
+    soft: '#F0CBD8',
+    skills: [],
+    deskStatus: 'watching the front desk',
   },
 };
 

@@ -128,6 +128,65 @@ function KlausFace() {
   );
 }
 
+function BrunoFace() {
+  return (
+    <>
+      <path d="M5 66c2-13 11-19 27-19s25 6 27 19z" fill="#2F4A6B" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M25 50l7 9 7-9z" fill="#DCE6F2" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M26 52l1 10M38 52l-1 10" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+      <g transform="translate(46 51)">
+        <rect x="0" y="0" width="7" height="12" rx="2" fill="#1C2622" stroke={INK} strokeWidth="1.4" />
+        <path d="M3.5 0v-6" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="3.5" cy="4" r="1" fill="#F2C14E" />
+        <path d="M1.5 7.5h4" stroke="#8FA39A" strokeWidth="1.2" />
+      </g>
+      <rect x="27" y="41" width="10" height="11" rx="4" fill="#C58E66" stroke={INK} strokeWidth="2.2" />
+      <circle cx="18.5" cy="34" r="3" fill="#C58E66" stroke={INK} strokeWidth="2" />
+      <circle cx="45.5" cy="34" r="3" fill="#C58E66" stroke={INK} strokeWidth="2" />
+      <path d="M20.5 29c0-7 5-11 11.5-11S43.5 22 43.5 29v5c0 7-5 12-11.5 12S20.5 41 20.5 34z" fill="#C58E66" stroke={INK} strokeWidth="2.2" />
+      <path d="M20.5 29c0-8 5-13 11.5-13s11.5 5 11.5 13c-2-3-4-4-6-4h-11c-2 0-4 1-6 4z" fill="#2B2420" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M20 24c0-10 5-16 12-16s12 6 12 16z" fill="#2A4466" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <rect x="15.5" y="21.5" width="33" height="5.5" rx="2.6" fill="#1E3350" stroke={INK} strokeWidth="2" />
+      <circle cx="32" cy="15" r="3.2" fill="#F2C14E" stroke={INK} strokeWidth="1.6" />
+      <circle cx="27" cy="33" r="1.6" fill={INK} />
+      <circle cx="37" cy="33" r="1.6" fill={INK} />
+      <path d="M23.8 29.4c1.7-1 4-1 5.4-.1M34.8 29.3c1.4-.9 3.7-.9 5.4.1" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M27 40.2c1.7-1.3 3.4-1.3 5 0M32 40.2c1.6-1.3 3.4-1.3 5.2 0" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      <path d="M29.4 43.4c1.8 1 3.4 1 5.2 0" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  );
+}
+
+function NadiaFace() {
+  return (
+    <>
+      <path d="M5 66c2-13 11-19 27-19s25 6 27 19z" fill="#36405A" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M24 51c3 6 5 9 8 12 3-3 5-6 8-12l-4-2h-8z" fill="#F4EBDD" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M23 52l9 11-11-6zM41 52l-9 11 11-6z" fill="#B35C7A" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+      <rect x="27" y="41" width="10" height="11" rx="4" fill="#A9714B" stroke={INK} strokeWidth="2.2" />
+      <circle cx="18.5" cy="35" r="2.8" fill="#A9714B" stroke={INK} strokeWidth="2" />
+      <circle cx="45.5" cy="35" r="2.8" fill="#A9714B" stroke={INK} strokeWidth="2" />
+      <path d="M16.5 37c-2-9-1-17 2-22h27c3 5 4 13 2 22-4-1-6-5-6-12v-4H22.5v4c0 7-2 11-6 12z" fill="#211A18" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M20.5 29c0-7 5-11 11.5-11S43.5 22 43.5 29v5c0 7-5 12-11.5 12S20.5 41 20.5 34z" fill="#A9714B" stroke={INK} strokeWidth="2.2" />
+      <path d="M20.5 29c0-8 5-12 11.5-12s11.5 4 11.5 12c-2-3-4-4-6-4h-11c-2 0-4 1-6 4z" fill="#211A18" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M20 24c0-10 5-16 12-16s12 6 12 16z" fill="#2A4466" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <rect x="15.5" y="21.5" width="33" height="5.5" rx="2.6" fill="#1E3350" stroke={INK} strokeWidth="2" />
+      <circle cx="32" cy="15" r="3.2" fill="#F2C14E" stroke={INK} strokeWidth="1.6" />
+      <circle cx="27" cy="33" r="1.5" fill={INK} />
+      <circle cx="37" cy="33" r="1.5" fill={INK} />
+      <path d="M23.8 29.8c1.6-1.1 3.8-1.1 5.2-.2M34.8 29.6c1.4-.9 3.6-.9 5.2.2" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M24 31.8l-1.4-.8M40 31.8l1.4-.8" fill="none" stroke={INK} strokeWidth="1.2" strokeLinecap="round" />
+      <ellipse cx="23.8" cy="37.6" rx="2.1" ry="1.1" fill="#C87E6B" opacity=".55" />
+      <ellipse cx="40.2" cy="37.6" rx="2.1" ry="1.1" fill="#C87E6B" opacity=".55" />
+      <path d="M28.2 39.2c2.2 2.8 5.4 2.8 7.6 0" fill="none" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx="18" cy="40" r="1.9" fill="#F2C14E" stroke={INK} strokeWidth="1.4" />
+      <circle cx="46" cy="40" r="1.9" fill="#F2C14E" stroke={INK} strokeWidth="1.4" />
+      <circle cx="42" cy="56" r="3" fill="#F2C14E" stroke={INK} strokeWidth="1.5" />
+      <path d="M42 59v4" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  );
+}
+
 export function Avatar({ id, size = 40, className = '', bust = false }: AvatarProps) {
   return (
     <span
@@ -140,6 +199,8 @@ export function Avatar({ id, size = 40, className = '', bust = false }: AvatarPr
         {id === 'jonah' && <JonahFace />}
         {id === 'rosemary' && <RosemaryFace />}
         {id === 'klaus' && <KlausFace />}
+        {id === 'bruno' && <BrunoFace />}
+        {id === 'nadia' && <NadiaFace />}
       </svg>
     </span>
   );

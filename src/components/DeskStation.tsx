@@ -18,6 +18,8 @@ const LEFT_SCREEN: Record<CharacterId, string> = {
   rosemary: '#2a2638',
   klaus: '#203239',
   jonah: '#1f2b33',
+  bruno: '#22303f',
+  nadia: '#322838',
 };
 
 const RIGHT_SCREEN: Record<CharacterId, string> = {
@@ -25,6 +27,8 @@ const RIGHT_SCREEN: Record<CharacterId, string> = {
   rosemary: '#2d293b',
   klaus: '#22343b',
   jonah: '#202d36',
+  bruno: '#243342',
+  nadia: '#352b3c',
 };
 
 function DeskBack() {
@@ -195,7 +199,170 @@ function ScreenGraphic({ id, side, x, y }: { id: CharacterId; side: 'left' | 'ri
   );
 }
 
+type JonahScreenKind = 'code' | 'terminal' | 'chart' | 'logs';
+
+function JonahScreenContent({ kind }: { kind: JonahScreenKind }) {
+  if (kind === 'code') {
+    const offsets = [4, 13, 8, 18, 4];
+    const widths = [26, 34, 20, 28, 38];
+    const colors = ['#8bd4c9', '#f2c14e', '#f19a7a', '#cfc7e8', '#8bd4c9'];
+    return (
+      <g>
+        {offsets.map((offset, row) => (
+          <g key={row}>
+            <rect x="3" y={7 + row * 7.5} width="3" height="3" rx="0.8" fill="rgba(255,255,255,.25)" />
+            <rect x={offset + 3} y={6.5 + row * 7.5} width={widths[row]} height="3.8" rx="1.6" fill={colors[row]} />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  if (kind === 'terminal') {
+    return (
+      <g>
+        <rect x="4" y="4" width="18" height="4.5" rx="1.5" fill="rgba(255,255,255,.6)" />
+        <rect x="4" y="13" width="60" height="12" rx="2" fill="rgba(241,154,122,.2)" />
+        <circle cx="9" cy="19" r="2" fill="#f19a7a" />
+        <rect x="14" y="17.5" width="32" height="3" rx="1.5" fill="#f19a7a" />
+        <rect x="4" y="30" width="42" height="3" rx="1.5" fill="rgba(255,255,255,.45)" />
+        <rect x="4" y="37" width="26" height="3" rx="1.5" fill="#8bd4c9" />
+      </g>
+    );
+  }
+
+  if (kind === 'chart') {
+    const bars = [10, 20, 14, 26, 18];
+    const colors = ['#8bd4c9', '#f2c14e', '#cfc7e8', '#f19a7a', '#8bd4c9'];
+    return (
+      <g>
+        <rect x="4" y="4" width="26" height="4.5" rx="1.5" fill="rgba(255,255,255,.6)" />
+        <rect x="48" y="5" width="14" height="3" rx="1.5" fill="#f2c14e" />
+        {bars.map((height, index) => (
+          <rect key={index} x={8 + index * 11} y={38 - height} width="7" height={height} rx="2" fill={colors[index]} />
+        ))}
+        <rect x="5" y="38.5" width="58" height="1.5" rx="0.7" fill="rgba(255,255,255,.3)" />
+      </g>
+    );
+  }
+
+  return (
+    <g>
+      <rect x="4" y="4" width="24" height="4.5" rx="1.5" fill="rgba(255,255,255,.6)" />
+      {[0, 1, 2, 3].map((row) => (
+        <g key={row}>
+          <circle cx="8" cy={14.5 + row * 7.5} r="2" fill={row === 3 ? '#f19a7a' : row === 0 ? '#8bd4c9' : '#f2c14e'} />
+          <rect
+            x="13"
+            y={13 + row * 7.5}
+            width={row === 1 ? 40 : 30 + row * 3}
+            height="2.8"
+            rx="1.4"
+            fill="rgba(255,255,255,.5)"
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function JonahAlertScreen() {
+  return (
+    <g>
+      <rect width="27" height="29" fill="#202d36" />
+      <circle cx="5" cy="5" r="2" fill="#8bd4c9" />
+      <rect x="10" y="3.3" width="12" height="3" rx="1.5" fill="rgba(255,255,255,.55)" />
+      <rect x="3" y="10.5" width="21" height="4" rx="1.5" fill="#f19a7a" />
+      <rect x="3" y="17" width="21" height="4" rx="1.5" fill="#f2c14e" opacity="0.85" />
+      <rect x="3" y="23.5" width="14" height="2.6" rx="1.3" fill="rgba(255,255,255,.4)" />
+    </g>
+  );
+}
+
+interface JonahMonitorSpec {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cx: number;
+  rotate: number;
+  kind?: JonahScreenKind;
+  alert?: boolean;
+  raised?: boolean;
+  baseRx?: number;
+}
+
+/** Jonah's five-screen command centre: two stacked pairs and a small alert wing. */
+const JONAH_MONITORS: JonahMonitorSpec[] = [
+  { x: 42, y: 34, w: 60, h: 42, cx: 72, rotate: -1.6, kind: 'chart', raised: true },
+  { x: 20, y: 86, w: 76, h: 48, cx: 58, rotate: -1.2, kind: 'code', baseRx: 18 },
+  { x: 246, y: 34, w: 60, h: 42, cx: 276, rotate: 1.5, kind: 'logs', raised: true },
+  { x: 236, y: 86, w: 72, h: 48, cx: 272, rotate: 1.1, kind: 'terminal', baseRx: 17 },
+  { x: 310, y: 98, w: 34, h: 36, cx: 327, rotate: 2, alert: true, baseRx: 8 },
+];
+
+function JonahMonitors() {
+  return (
+    <>
+      {JONAH_MONITORS.map((monitor, index) => {
+        const pad = monitor.alert ? 3.5 : 4;
+        return (
+          <g key={index} transform={`rotate(${monitor.rotate} ${monitor.cx} ${monitor.y + monitor.h / 2 + 8})`}>
+            {monitor.raised ? (
+              <rect
+                x={monitor.cx - 3}
+                y={monitor.y + monitor.h - 2}
+                width="6"
+                height="12"
+                rx="2"
+                fill="#232b27"
+                stroke={INK}
+                strokeWidth="1.6"
+              />
+            ) : (
+              <>
+                <rect x={monitor.cx - 6} y={monitor.y + monitor.h - 1} width="12" height="14" fill="#232b27" />
+                <ellipse
+                  cx={monitor.cx}
+                  cy={monitor.y + monitor.h + 13}
+                  rx={monitor.baseRx ?? 16}
+                  ry="3.6"
+                  fill="#2a332f"
+                  stroke={INK}
+                  strokeWidth="1.9"
+                />
+              </>
+            )}
+            <rect
+              x={monitor.x}
+              y={monitor.y}
+              width={monitor.w}
+              height={monitor.h}
+              rx={monitor.alert ? 4 : 5}
+              fill="#19221f"
+              stroke={INK}
+              strokeWidth={monitor.alert ? 2.2 : 2.5}
+            />
+            <svg
+              x={monitor.x + pad}
+              y={monitor.y + pad}
+              width={monitor.w - pad * 2}
+              height={monitor.h - pad * 2}
+              viewBox={monitor.alert ? '0 0 27 29' : '0 0 68 44'}
+              preserveAspectRatio="none"
+            >
+              {monitor.alert ? <JonahAlertScreen /> : <JonahScreenContent kind={monitor.kind ?? 'code'} />}
+            </svg>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 function Monitors({ id }: { id: CharacterId }) {
+  if (id === 'jonah') return <JonahMonitors />;
+
   return (
     <>
       <g transform="rotate(-1.4 82 112)">
@@ -294,14 +461,14 @@ function DeskProps({ id }: { id: CharacterId }) {
         <circle cx="227" cy="145" r="1.1" fill="#FFFDF8" />
         <circle cx="233" cy="145" r="1.1" fill="#FFFDF8" />
       </g>
-      <g transform="rotate(-6 102 127)">
-        <rect x="95" y="121" width="13" height="11" rx="1.2" fill="#F2C14E" stroke={INK} strokeWidth="1.5" />
+      <g transform="rotate(6 88 87)">
+        <rect x="82" y="82" width="12" height="10" rx="1.2" fill="#F2C14E" stroke={INK} strokeWidth="1.5" />
       </g>
-      <g transform="rotate(5 91 116)">
-        <rect x="86" y="111" width="10" height="9" rx="1.2" fill="#F19A7A" stroke={INK} strokeWidth="1.5" />
+      <g transform="rotate(-6 53 72)">
+        <rect x="48" y="68" width="11" height="9" rx="1.2" fill="#F19A7A" stroke={INK} strokeWidth="1.5" />
       </g>
-      <g transform="rotate(6 258 87)">
-        <rect x="251" y="81" width="13" height="11" rx="1.2" fill="#B9E0D1" stroke={INK} strokeWidth="1.5" />
+      <g transform="rotate(-5 241 86)">
+        <rect x="235" y="81" width="12" height="10" rx="1.2" fill="#B9E0D1" stroke={INK} strokeWidth="1.5" />
       </g>
     </g>
   );
